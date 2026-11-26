@@ -172,13 +172,17 @@ function segmentStyle(segment: SharedSegment) {
 <template>
   <section class="status-panel overlap-panel calendar-panel" aria-labelledby="shared-calendar-title">
     <h3 id="shared-calendar-title">Find shared time</h3>
-    <p>Choose a group to see how many members are free. Darker teal means more members are available.</p>
-    <div class="search-fields">
+    <p>Choose a group to see how many members are free. The rest of the fields are optional. Darker teal means more members are available.</p>
+    <div class="shared-options">
+    <div>
+    <div class="search-fields inline-fields">
       <div><label for="search-group">Group</label><select id="search-group" v-model="group" :disabled="busy"><option value="">Choose a group</option><option v-for="item in groups.filter((item) => item.membership === 'MEMBER')" :key="item.group" :value="item.group">{{ item.name }}</option></select></div>
-      <div><label for="search-from">From (optional)</label><input id="search-from" v-model="from" type="datetime-local" /></div>
-      <div><label for="search-to">Until (optional)</label><input id="search-to" v-model="to" type="datetime-local" /></div>
-      <div><label for="search-duration">At least (optional)</label><input id="search-duration" v-model="duration" type="number" min="1" step="1" placeholder="Duration in minutes" /></div>
+      <div><label for="search-from">From</label><input id="search-from" v-model="from" type="datetime-local" /></div>
+      <div><label for="search-to">Until</label><input id="search-to" v-model="to" type="datetime-local" /></div>
+      <div><label for="search-duration">At least</label><input id="search-duration" v-model="duration" type="number" min="1" step="1" placeholder="Duration in minutes" /></div>
     </div>
+    </div>
+    <div class="shared-options-side">
     <fieldset class="group-choices">
       <legend>Who needs to be there?</legend>
       <label class="check-row"><input v-model="scope" type="radio" value="everyone" :disabled="busy" /> Everyone in the group</label>
@@ -197,6 +201,8 @@ function segmentStyle(segment: SharedSegment) {
     </fieldset>
     <label v-if="scope === 'everyone'" class="shared-filter"><input v-model="everyone" type="checkbox" /> Gray out times when not everyone is available</label>
     <p v-else class="calendar-hint">Only times that work for everyone selected can be chosen.</p>
+    </div>
+    </div>
     <p v-if="scopeError" class="shared-error" role="alert">{{ scopeError }}</p>
     <p v-if="!group" class="calendar-hint">Select a group to show its calendar.</p>
     <p v-else-if="scope === 'selected' && !selectedReady" class="calendar-hint">Choose at least one other current member to show the calendar.</p>
