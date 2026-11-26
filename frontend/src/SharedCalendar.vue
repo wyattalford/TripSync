@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
 import { api } from "./api.ts";
-import { addDays, parseLocalOpeningTime, selectedIntervals, startOfWeek } from "./calendar.ts";
+import { addDays, isToday, parseLocalOpeningTime, selectedIntervals, startOfWeek } from "./calendar.ts";
 import { selectedOverlapCalendar, sharedDaySegments, sharedDetails, type CalendarData, type CountInterval, type SharedSegment } from "./sharedCalendar.ts";
 
 const props = defineProps<{ groups: { group: string; name: string; membership: string }[]; currentUser: string; busy: boolean; active: boolean }>();
@@ -220,11 +220,11 @@ function segmentStyle(segment: SharedSegment) {
           <div class="calendar-grid">
             <div class="calendar-header">
               <div class="calendar-corner">Time</div>
-              <div v-for="day in days" :key="day.toISOString()" class="calendar-day"><span>{{ day.toLocaleDateString(undefined, { weekday: "short" }) }}</span><strong>{{ day.toLocaleDateString(undefined, { month: "short", day: "numeric" }) }}</strong></div>
+              <div v-for="day in days" :key="day.toISOString()" class="calendar-day" :class="{ today: isToday(day) }" :aria-current="isToday(day) ? 'date' : undefined"><span>{{ day.toLocaleDateString(undefined, { weekday: "short" }) }}</span><strong>{{ day.toLocaleDateString(undefined, { month: "short", day: "numeric" }) }}</strong></div>
             </div>
             <div class="calendar-body">
               <div class="calendar-times"><div v-for="slot in slots" :key="slot" class="calendar-time" :class="{ half: slot % 2 }">{{ slotTime(slot) }}</div></div>
-              <div v-for="(day, index) in days" :key="day.toISOString()" class="calendar-column shared-calendar-column">
+              <div v-for="(day, index) in days" :key="day.toISOString()" class="calendar-column shared-calendar-column" :class="{ today: isToday(day) }">
                 <div v-for="slot in slots" :key="slot" class="calendar-cell" :class="{ half: slot % 2, 'transition-slot': transitionSlots[index]?.[slot] }" :title="transitionSlots[index]?.[slot] ? 'Ambiguous or nonexistent local time' : undefined"></div>
                 <button v-for="segment in segments[index]" :key="segment.start" type="button" class="shared-segment" :style="segmentStyle(segment)" :aria-label="label(segment)" :disabled="segment.muted" @click="selectSegment(segment)"></button>
               </div>

@@ -96,6 +96,9 @@ button.secondary:hover { background: #cce3da; }
 .calendar-day { display: grid; gap: .15rem; border-left: 1px solid #d6dfdb; text-align: center; }
 .calendar-day span { color: #526970; font-size: .78rem; }
 .calendar-day strong { font-size: .9rem; }
+.calendar-day.today { background: #16675f; border-bottom-color: #16675f; color: #ffffff; }
+.calendar-day.today span { color: #d6ede5; }
+.calendar-column.today::after { content: ""; position: absolute; inset: 0; z-index: 2; border: 2px solid #16675f; pointer-events: none; }
 .calendar-times, .calendar-column { display: grid; grid-template-rows: repeat(48, 1.65rem); }
 .calendar-column { position: relative; min-width: 0; }
 .calendar-time { padding: .2rem .5rem; border-bottom: 1px solid #e3ebe7; color: #526970; font-size: .7rem; font-weight: 700; }
