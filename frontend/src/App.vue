@@ -91,10 +91,19 @@ const loading = ref(true);
 const message = ref("");
 const messageKind = ref<"error" | "success">("success");
 
+let messageTimer: ReturnType<typeof setTimeout> | undefined;
+
 function showMessage(text: string, kind: "error" | "success") {
+  clearTimeout(messageTimer);
   message.value = text;
   messageKind.value = kind;
+  messageTimer = setTimeout(() => { message.value = ""; }, 5_000);
 }
+
+watch(activeSection, () => {
+  clearTimeout(messageTimer);
+  message.value = "";
+});
 
 function groupError(error: string): string {
   if (error === "UNAUTHORIZED") return "Your session ended. Sign in again.";
