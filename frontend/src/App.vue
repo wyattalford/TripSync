@@ -784,7 +784,7 @@ onUnmounted(() => {
                 <legend>Share with groups</legend>
                 <p v-if="shareableGroups.length === 0">Join a group to share this opening. You can save it privately now.</p>
                 <template v-else>
-                  <label class="check-row select-all-row"><input type="checkbox" :checked="allOpeningGroupsSelected" :disabled="busy" @change="openingAudiences = ($event.target as HTMLInputElement).checked ? shareableGroups.map((group) => group.group) : []" />Select all current groups</label>
+                  <div class="select-all-divider"><label class="check-row select-all-row"><input type="checkbox" :checked="allOpeningGroupsSelected" :disabled="busy" @change="openingAudiences = ($event.target as HTMLInputElement).checked ? shareableGroups.map((group) => group.group) : []" />Select all current groups</label></div>
                 </template>
                 <label v-for="group in shareableGroups" :key="group.group" class="check-row">
                   <input v-model="openingAudiences" type="checkbox" :value="group.group" :disabled="busy" />{{ group.name }}
