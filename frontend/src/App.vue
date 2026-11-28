@@ -6,7 +6,7 @@ import SharedCalendar from "./SharedCalendar.vue";
 import AuthPanel from "./AuthPanel.vue";
 import NoticesPanel from "./NoticesPanel.vue";
 import AppHeader from "./AppHeader.vue";
-import { unreadCount, type NoticeSummary } from "./notices.ts";
+import { parseDestination, unreadCount, type NoticeSummary } from "./notices.ts";
 import { sectionFromLocation as sectionForUrl, sectionHref, type Section } from "./nav.ts";
 import { onSessionEnded } from "./session.ts";
 import { parseLocalOpeningTime, type CalendarSelection } from "./calendar.ts";
@@ -154,12 +154,14 @@ async function openNotice(item: NoticeSummary) {
     if ("error" in result) return showMessage("Could not mark this notice read. Try again.", "error");
     await refreshNotices();
   }
-  if (!/^\/(groups|gatherings)\/[0-9a-f-]{36}$/.test(item.destination)) return;
+  const destination = parseDestination(item.destination);
+  if (!destination) return;
   history.pushState({}, "", item.destination);
   syncSection();
-  await Promise.all([refreshGroups(), refreshGatherings()]);
+  await refreshGroups();
+  if (destination.kind === "gathering") await refreshGatherings();
   await nextTick();
-  const target = document.getElementById(`destination-${item.destination.split("/")[2]}`);
+  const target = document.getElementById(`destination-${destination.id}`);
   if (target) target.scrollIntoView({ behavior: "smooth" });
   else showMessage("This item is no longer available to your account.", "error");
 }
@@ -170,9 +172,9 @@ function memberName(group: string, user: string): string {
 
 async function loadRoster(group: string, quiet = false) {
   const user = currentUser.value;
-  if (!group || !user) return;
+  if (!group || !user || !groups.value.some((item) => item.group === group && item.membership === "MEMBER")) return;
   const result = await api.groups.members({ group });
-  if (currentUser.value !== user) return;
+  if (currentUser.value !== user || !groups.value.some((item) => item.group === group && item.membership === "MEMBER")) return;
   if ("error" in result) {
     if (!quiet) {
       showMessage(groupError(result.error), "error");
@@ -514,6 +516,8 @@ async function refreshGroups() {
   } else {
     groups.value = result.groups;
   }
+  const memberGroups = new Set(groups.value.filter((group) => group.membership === "MEMBER").map((group) => group.group));
+  rosters.value = Object.fromEntries(Object.entries(rosters.value).filter(([group]) => memberGroups.has(group)));
 }
 
 function clearAccount() {
@@ -549,7 +553,10 @@ async function refreshAccount() {
     const result = await api.auth.current();
     currentUsername.value = "error" in result ? "" : result.username;
     currentUser.value = "error" in result ? "" : result.user;
-    if (currentUser.value) await Promise.all([refreshGroups(), refreshOpenings(), refreshGatherings(), refreshNotices()]);
+    if (currentUser.value) {
+      await refreshGroups();
+      await Promise.all([refreshOpenings(), refreshGatherings(), refreshNotices()]);
+    }
   } catch {
     clearAccount();
     showMessage("OpenTime could not reach the server. Try again.", "error");
