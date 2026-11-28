@@ -779,13 +779,16 @@ onUnmounted(() => {
                 <div><label for="opening-start">From</label><input id="opening-start" v-model="openingStart" type="datetime-local" :disabled="busy || selectedOpeningEnded" required /></div>
                 <div><label for="opening-end">Until</label><input id="opening-end" v-model="openingEnd" type="datetime-local" :disabled="busy || selectedOpeningEnded" required /></div>
               </div>
-              <div v-for="(draft, index) in openingDrafts" v-else :key="index" class="opening-draft">
-                <strong>Opening {{ index + 1 }}</strong>
-                <div class="time-fields">
-                  <div><label :for="`opening-start-${index}`">From</label><input :id="`opening-start-${index}`" v-model="draft.start" type="datetime-local" :disabled="busy" required /></div>
-                  <div><label :for="`opening-end-${index}`">Until</label><input :id="`opening-end-${index}`" v-model="draft.end" type="datetime-local" :disabled="busy" required /></div>
+              <div v-else class="opening-drafts">
+                <div v-for="(draft, index) in openingDrafts" :key="index" class="opening-draft">
+                  <strong>Opening {{ index + 1 }}</strong>
+                  <div class="opening-draft-range">
+                    <input :id="`opening-start-${index}`" v-model="draft.start" type="datetime-local" :aria-label="`Opening ${index + 1} start`" :disabled="busy" required />
+                    <span aria-hidden="true">–</span>
+                    <input :id="`opening-end-${index}`" v-model="draft.end" type="datetime-local" :aria-label="`Opening ${index + 1} end`" :disabled="busy" required />
+                  </div>
+                  <button v-if="openingDrafts.length > 1" type="button" class="secondary" :disabled="busy" @click="openingDrafts.splice(index, 1)">Remove opening {{ index + 1 }}</button>
                 </div>
-                <button v-if="openingDrafts.length > 1" type="button" class="secondary" :disabled="busy" @click="openingDrafts.splice(index, 1)">Remove opening {{ index + 1 }}</button>
               </div>
               <fieldset v-if="!selectedOpeningEnded" class="group-choices">
                 <legend>Share with groups</legend>

@@ -139,7 +139,11 @@ button.shared-segment:not(:disabled):hover { filter: brightness(.9); }
 .shared-details p + p { margin-top: .6rem; }
 .manual-opening { justify-self: start; margin: 0; }
 .opening-editor .time-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.opening-draft { padding: .75rem 0; border-bottom: 1px solid #d6dfdb; }
+.opening-drafts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr)); gap: .75rem; }
+.opening-draft { min-width: 0; padding: .75rem; border: 1px solid #d6dfdb; border-radius: .4rem; }
+.opening-draft-range { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: .4rem; margin-top: .5rem; }
+.opening-editor .opening-draft-range input { padding: .5rem; font-size: .875rem; }
+.opening-draft button { margin-top: .5rem; }
 .time-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: .4rem; }
 .time-fields label, .search-fields label { display: block; margin: .65rem 0 .4rem; font-weight: 700; }
 .shared-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1rem 1.5rem; }
@@ -187,4 +191,8 @@ button.shared-segment:not(:disabled):hover { filter: brightness(.9); }
   .status-panel { padding: 1rem; }
   .search-fields, .gathering-edit-panel .time-fields { grid-template-columns: minmax(0, 1fr); }
   button { min-height: 2.75rem; }
+}
+@media (max-width: 34rem) {
+  .opening-draft-range { grid-template-columns: minmax(0, 1fr); }
+  .opening-draft-range span { justify-self: center; }
 }
