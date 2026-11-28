@@ -949,6 +949,29 @@ then
 
 **Notes.** Only the named invitee receives this notice. Re-inviting after a decline creates a new action occurrence and therefore a new notice. A removed invitation may leave an older notice, but following it does not restore access or membership.
 
+### Notify members when a group is closed
+
+```text
+when
+  Grouping.close(user, group) completes
+where
+  Grouping._getGroup(group) returns name
+  members are the users whose memberships were MEMBER when it closed,
+    excluding user
+  invitees are the users whose memberships were PENDING when it closed
+then
+  for each recipient in members, Notifying.notify(recipient,
+    sourceKey = this closure occurrence and GROUP_CLOSED,
+    message = name followed by " was closed by its owner",
+    destination = the application path for group)
+  for each recipient in invitees, Notifying.notify(recipient,
+    sourceKey = this closure occurrence and GROUP_CLOSED,
+    message = name followed by " was closed, so its invitation no longer applies",
+    destination = the application path for group)
+```
+
+**Notes.** Groups close only when their owner explicitly closes them; nothing closes a group automatically, so this reaction runs only for that deliberate action. A refused close (not the owner, or already closed) sends nothing. The owner is not notified, and people who declined, left, or were removed are not either, because the group no longer concerns them. Pending invitees learn that their invitation no longer applies instead of seeing it silently disappear. Recipients are fixed in the same write that closes the group, so someone who joins at that moment is either notified or the close is retried with the new roster. A closed group leaves everyone's group list; the notice names it, and following its destination reports that the group is no longer available, with no access restored. Closure does not cancel existing gatherings, so their participants keep their own gathering notices.
+
 ### Notify gathering invitees
 
 ```text

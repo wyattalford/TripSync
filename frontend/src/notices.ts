@@ -25,10 +25,15 @@ export function noticeContext(destination: string, groups: NamedGroup[], gatheri
   return gatherings.find((item) => item.gathering === target.id)?.activity ?? "A gathering";
 }
 
-/** The context to show under a notice, or "" when the message already names it. */
+const FALLBACK_CONTEXTS = new Set(["A group", "A gathering", "OpenTime"]);
+
+/**
+ * The context to show under a notice, or "" when the message already names it or the target is
+ * no longer visible (for example a closed group, whose notice already names it).
+ */
 export function contextLabel(item: NoticeSummary, groups: NamedGroup[], gatherings: NamedGathering[]): string {
   const context = noticeContext(item.destination, groups, gatherings);
-  return item.message.includes(context) ? "" : context;
+  return FALLBACK_CONTEXTS.has(context) || item.message.includes(context) ? "" : context;
 }
 
 export function unreadCount(notices: NoticeSummary[]): number {

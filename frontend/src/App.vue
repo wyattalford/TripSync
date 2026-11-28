@@ -527,7 +527,8 @@ function handleSessionEnded() {
   if (!currentUser.value) return;
   clearAccount();
   message.value = "";
-  sessionNotice.value = "Your session ended after 30 minutes. Sign in again to continue.";
+  // A 401 can come from expiry, signing out elsewhere, or a cleared session, so don't claim a cause.
+  sessionNotice.value = "You were signed out. Sign in again to continue.";
 }
 
 async function handleSignedIn() {

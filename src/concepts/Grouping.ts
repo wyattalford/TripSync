@@ -124,12 +124,24 @@ export class GroupingConcept {
   }
 
   async close({ user, group }: { user: string; group: string }) {
-    const result = await this.groups.updateOne(
-      { _id: group, owner: user, status: "ACTIVE" },
-      { $set: { status: "CLOSED" } },
-    );
-    if (!result.modifiedCount) throw new GroupForbidden("Only the owner can close an active group.");
-    return {};
+    // Closing and queuing the closure notices happen in one write. The write only applies if
+    // memberships are unchanged since they were read, so a concurrent join cannot miss its notice.
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const current = await this.groups.findOne({ _id: group, owner: user, status: "ACTIVE" });
+      if (!current) break;
+      const others = (status: MembershipStatus) => Object.entries(current.memberships)
+        .filter(([member, value]) => member !== user && value === status).map(([member]) => member);
+      const notices = [
+        noticeEvent({ recipients: others("MEMBER"), message: `${current.name} was closed by its owner`, destination: `/groups/${group}` }),
+        noticeEvent({ recipients: others("PENDING"), message: `${current.name} was closed, so its invitation no longer applies`, destination: `/groups/${group}` }),
+      ].filter((event) => event.recipients.length);
+      const result = await this.groups.updateOne(
+        { _id: group, owner: user, status: "ACTIVE", memberships: current.memberships },
+        { $set: { status: "CLOSED" }, ...(notices.length ? { $push: { pendingNotices: { $each: notices } } } : {}) },
+      );
+      if (result.modifiedCount) return {};
+    }
+    throw new GroupForbidden("Only the owner can close an active group.");
   }
 
   async _getGroup({ group }: { group: string }) {
