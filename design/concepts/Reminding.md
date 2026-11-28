@@ -36,6 +36,7 @@ a set of Reminders with
   unique user and version
 
 Rule: A lead time is a whole number of minutes from 1 to 1440. Without a saved preference, it is 60 minutes in America/New_York.
+Rule: A reminder is recorded once per user and gathering version, so changing the lead time after a reminder was sent does not send it again.
 ```
 
 ## Actions

@@ -44,7 +44,8 @@ a set of Emails with
   a nextAttemptAt DateTime
   unique user and sourceKey
 
-Rule: An email is queued only to a verified address.
+Rule: An email is queued only to a verified address. A user with no address, an address that is not verified yet, or email reminders turned off receives nothing by email.
+Rule: While a new address is pending, emails keep going to the previously verified address, if any.
 Rule: Verification codes are six digits, stored only as a derived verifier, expire after 15 minutes, and allow five attempts.
 Rule: A new code can be requested at most once per minute.
 ```

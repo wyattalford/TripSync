@@ -34,7 +34,7 @@ Each person owns concepts from backend to frontend. The owner builds the concept
 | Varun | Grouping: group creation, individual invitations, shared join links, accepting and declining, leaving, removal, and closure. Owns membership screens and the membership checks other reactions rely on. Also owns the frontend shell (shared layout, navigation, and design system from the visual study). | Anthony |
 | Anthony | AvailabilitySharing: the openings editor, publishing to groups, the overlap calculation (`_sharedWith` across members), and the group overlap view. | Varun |
 | Wyatt | Gathering: proposals, versioning, accept/decline/confirm, withdraw/cancel, the conflict checks against confirmed gatherings, and the gathering detail page. Also owns deployment and the database. | Desire |
-| Desire | Authenticating and Notifying: registration, sign-in/sign-out, request authentication, the notice inbox, and all notification reactions. Also coordinates user testing. | Wyatt |
+| Desire | Authenticating and Notifying: registration, sign-in/sign-out, request authentication, the notice inbox, and all notification reactions. For Beta, also Reminding and Contacting: reminder times, verified email, the reminder worker, and the Settings page. Also coordinates user testing. | Wyatt |
 | Everyone | Integration testing at each checkpoint, user testing sessions, documentation, and the final demo. | — |
 
 **Working agreement for the build:**

@@ -692,6 +692,37 @@ queries
 
 **Notes.** Verifying before sending keeps OpenTime from emailing someone who never asked for it. Codes are stored only as a derived hash, expire after 15 minutes, and allow five attempts; a new code can be requested once a minute. A changed address stays pending, and reminders keep going to the old verified address until the new one is confirmed. Delivery uses a free provider (Resend or Brevo) chosen by environment settings; a worker sends queued emails and retries failures with backoff, giving up after five attempts. Without email, reminders still appear in the app.
 
+## Who Receives Reminders, and How
+
+Every attendee of a confirmed gathering is reminded in the app. Email is an addition that depends on the person's email setup:
+
+| Situation | In-app reminder | Email reminder |
+| --- | --- | --- |
+| No email added | Yes | No |
+| Email added but not verified yet (code sent, not entered, or expired) | Yes | No; an unverified address is never emailed |
+| Verified email, "Email me reminders" on | Yes | Yes, to the verified address |
+| Verified email, "Email me reminders" off | Yes | No |
+| Changing to a new address that is not verified yet | Yes | Yes, still to the old verified address until the new one is confirmed |
+| Email removed | Yes | No |
+| Email provider not configured (local development) | Yes | Printed to the server log instead of sent |
+| Provider refuses or is down | Yes | Retried with backoff (2, 4, 8, 16 minutes), then dropped after five attempts |
+
+Which gatherings produce a reminder:
+
+| Situation | Reminder? |
+| --- | --- |
+| Confirmed gathering the person attends, including the organizer | Yes, at their lead time before the start |
+| Accepted a proposal that is not confirmed yet | No; a proposal is not a commitment until confirmed |
+| Joined a confirmed gathering late | Yes |
+| Withdrew, gathering was cancelled, or was never confirmed | No |
+| Confirmed with less time left than the person's lead time | Yes, on the next check, saying the real time left ("starts in 20 minutes") |
+| Gathering already started | No |
+| Organizer edits the time and reconfirms | Yes, a new reminder for the new version; the earlier reminder is not repeated |
+| Person changes their lead time after a reminder was sent | No second reminder for that version; the new time applies to later reminders |
+| Server was down at the reminder time | Sent when it is back, if the gathering has not started |
+
+The worker checks every 15 seconds, so a reminder arrives within about 15 seconds of its time. Without a saved choice, the lead time is 1 hour and emailed times use America/New_York; saving a reminder time also saves the browser's time zone.
+
 ## Essential Reactions
 
 Requesting represents requests someone makes to the app, rather than another concept we need to design. For a request that requires signing in, the app first uses Authenticating to identify the user from their session. It then checks whether that user is allowed to perform the requested action. The authentication result must belong to the request being handled. Another user's successful authentication cannot authorize this request. If authentication or a permission check fails, the requested action does not happen.

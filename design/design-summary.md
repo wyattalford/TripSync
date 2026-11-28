@@ -11,7 +11,7 @@ Friends can miss opportunities to spend time together even when they are willing
 - `Gathering` turns a proposal into a confirmed arrangement. An organizer chooses invitees from the group, proposes an activity, time, and place, and confirms those who explicitly accept. Additional invitees can join a confirmed gathering by accepting its current details. Editing creates a new version requiring fresh acceptance and confirmation.
 - `Notifying` provides an in-app inbox for invitations, responses, edits, confirmation, withdrawal, cancellation, and reminders. Reactions specify the recipients of each notice. Reading a notice does not establish acceptance or attendance.
 - `Reminding` lets each person choose how long before a confirmed gathering they want a reminder, from 1 minute to 24 hours (1 hour by default), and records each reminder so it is sent once per gathering version. Editing a gathering's time produces a new reminder.
-- `Contacting` reaches a person by email only after they prove they control the address with a six-digit code. They can turn email reminders off or remove the address at any time. Email uses a free provider; in-app reminders work without email.
+- `Contacting` reaches a person by email only after they prove they control the address with a six-digit code. They can turn email reminders off or remove the address at any time. Email uses a free provider. Everyone attending a confirmed gathering is reminded in the app; people with no email, an unverified address, or email turned off are reminded only there.
 
 With the seven above concepts, OpenTime aims to reduce the likelihood of encountering the aforementioned bad situations by ensuring one's available times are communicated with others clearly and that tentative plans become gatherings. We will test this theory during user testing.
 
@@ -21,7 +21,7 @@ Our design responds to the following concerns from the [ethical analysis](proble
 
 1. **Changing plans without overriding consent:** Participants can withdraw without giving a personal explanation, and affected people receive notices. Editing requires fresh acceptance of the revised details. If the last non-organizer attendee withdraws and no invitations remain pending, the confirmed gathering closes automatically.
 
-2. **Privacy when sharing willingness:** Individual openings remain private to their owners. Authorized group members receive only calculated overlaps, with no details of conflicting gatherings. These aggregate results can still reveal some availability, especially in two-person groups, so privacy is limited rather than absolute.
+2. **Privacy when sharing willingness:** Individual openings remain private to their owners. Authorized group members receive only calculated overlaps, with no details of conflicting gatherings. These aggregate results can still reveal some availability, especially in two-person groups, so privacy is limited rather than absolute. Email addresses are optional, never shown to other users, and used only for a person's own reminders; an address is used only after its owner enters the code sent to it, so OpenTime cannot be used to email someone who did not ask.
 
 3. **Exclusion of people who do not adopt the app:** Group join links reduce individual invitation work, but joining and responding still require an account. A gathering URL identifies an event without granting membership or attendance rights. Nonuser participation remains unresolved and more of a stretch goal.
 
