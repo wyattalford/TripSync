@@ -7,7 +7,7 @@ OpenTime helps friends discover when invitations would be welcome and turn share
 
 ## Current build
 
-The repository has the Sync Engine, MongoDB, and Vue/Vite foundation. Users can register, sign in, restore a session after reload, and sign out. They can create groups, invite registered users by username, accept or decline invitations, and explicitly join through an owner-shared link. Owners can remove people or close a group; members can leave. Users can create purpose-free dated openings, share them with all current groups or a selected subset, revise or withdraw them, and view aggregate availability in the shared calendar. New groups are not added to an existing opening automatically. The calendar can show everyone or only selected members, filter by date and minimum duration, and carry a chosen interval and invitees into a proposal. Individual openings remain private; confirmed commitments are subtracted from shared availability. An organizer can propose a gathering with a purpose to current group members, invite more members, edit details into a new version, confirm the exact accepted roster, and cancel. Invitees can accept or decline; an accepted invitee can withdraw, and a pending invitee can join an already confirmed plan. Editing requires fresh responses and reconfirmation. An in-app inbox shows group invitation and Gathering notices, with read state and destination links. Notification events are durable and retried after delivery failure.
+The repository has the Sync Engine, MongoDB, and Vue/Vite foundation. Users can register, sign in, restore a session after reload, and sign out. Usernames are case-insensitive, passwords need at least 8 characters, and if the session ends while the app is open (it expires after 30 minutes, or the person signed out elsewhere), the app returns to sign-in with "You were signed out." They can create groups, invite registered users by username, accept or decline invitations, and explicitly join through an owner-shared link. Owners can remove people or close a group; members can leave. Users can create purpose-free dated openings, share them with all current groups or a selected subset, revise or withdraw them, and view aggregate availability in the shared calendar. New groups are not added to an existing opening automatically. The calendar can show everyone or only selected members, filter by date and minimum duration, and carry a chosen interval and invitees into a proposal. Individual openings remain private; confirmed commitments are subtracted from shared availability. An organizer can propose a gathering with a purpose to current group members, invite more members, edit details into a new version, confirm the exact accepted roster, and cancel. Invitees can accept or decline; an accepted invitee can withdraw, and a pending invitee can join an already confirmed plan. Editing requires fresh responses and reconfirmation. An in-app inbox shows group invitation, group closure, and Gathering notices, with read state, destination links, and "mark all as read"; the header shows the unread count. Notification events are durable and retried after delivery failure. Under **Settings**, people choose how long before a confirmed gathering to be reminded (1 minute to 24 hours, 1 hour by default) and can add an email address, verified with a 6-digit code. Every attendee is reminded in the app; those with a verified address and email reminders on are also emailed.
 
 [Generated API reference](generated/opentime.md) · [Alpha release status and validation](design/development-plan.md#8-alpha-release-status)
 
@@ -36,6 +36,32 @@ bun run preview
 ```
 
 The preview serves built Vue files and `/api` from port 3000, with a fallback for Vue deep links. Tests use and reset only guarded `opentime_*_test` databases. `bun run db:down` stops the local MongoDB container without deleting its data.
+
+### Tests
+
+Start MongoDB first (`bun run db:up`, or `bun run dev` already does it), then run from the repository root:
+
+| Command | What it runs |
+| --- | --- |
+| `bun run test` | Everything |
+| `bun test tests/concepts` | Concept tests: each concept's actions and queries in isolation (Authenticating, Grouping, AvailabilitySharing, Gathering, Notifying, Contacting, Reminding) |
+| `bun test tests/compositions` | System tests through the real HTTP handler, cookies, and MongoDB (sign-in and sessions, groups, openings, gatherings, notices, settings) |
+| `bun test tests/frontend` | Frontend logic without a browser (forms, navigation, calendar, inbox, settings) |
+| `bun test tests/reminders.test.ts tests/mailer.test.ts` | The reminder worker and email sending (no real emails are sent) |
+| `bun test tests/concepts/Notifying.test.ts` | A single file |
+
+### Email reminders
+
+Reminders always appear in Notifications. To also send them by email, set these in `.env` locally and in the 6.1040 Apps settings for deployment. Never commit API keys.
+
+| Setting | Value |
+| --- | --- |
+| `EMAIL_PROVIDER` | `console` (default: prints emails to the terminal), `resend`, or `brevo` |
+| `EMAIL_API_KEY` | The provider's API key |
+| `EMAIL_FROM` | Sender address. Resend without a verified domain must use `onboarding@resend.dev`, and then only delivers to the Resend account owner's own address; Brevo accepts any sender address verified in Brevo. |
+| `EMAIL_FROM_NAME` | `OpenTime` |
+
+People add and verify their address under **Settings** (gear icon). Delivery failures are retried with backoff and logged as "Email delivery will retry".
 
 ### Alpha validation and release
 

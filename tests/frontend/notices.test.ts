@@ -36,6 +36,12 @@ describe("notice destinations", () => {
     expect(contextLabel(generic, groups, gatherings)).toBe("Film night");
   });
 
+  test("no context line for a group or gathering that is no longer visible, such as a closed group", () => {
+    const closed = { ...item("c", null), message: "Movie crew was closed by its owner" };
+    expect(contextLabel(closed, [], gatherings)).toBe("");
+    expect(contextLabel({ ...item("d", null), message: "The gathering has been cancelled", destination: `/gatherings/${groupId}` }, groups, gatherings)).toBe("");
+  });
+
   test("falls back to a generic label when the target is no longer visible", () => {
     expect(noticeContext(`/groups/${gatheringId}`, groups, gatherings)).toBe("A group");
     expect(noticeContext(`/gatherings/${groupId}`, groups, gatherings)).toBe("A gathering");
