@@ -57,6 +57,26 @@ describe("OpenTime settings at the system boundary", () => {
   beforeEach(reset);
   afterAll(async () => { await reset(); await client.close(); });
 
+  test("email stays optional and confirmation is needed only for email delivery", async () => {
+    const api = handler();
+    const walker = await account(api, "walker");
+    expect((await api(post("/groups/create", { name: "No email required" }, walker.cookie))).status).toBe(200);
+    await api(post("/settings/email/reminders", { enabled: false }, walker.cookie));
+    await api(post("/settings/email/request", { email: "walker@example.com" }, walker.cookie));
+    const contacting = new ContactingConcept(db);
+    expect(await contacting.sendToUser({ user: walker.user, sourceKey: "pending", subject: "Reminder", text: "t", html: "h" })).toEqual({ queued: false });
+    expect((await api(post("/groups/list", {}, walker.cookie))).status).toBe(200);
+    const code = await emailedCode("walker@example.com");
+    expect(code).toHaveLength(6);
+    expect((await api(post("/settings/email/verify", { code }, walker.cookie))).status).toBe(200);
+    expect((await json(api, "/settings/get", {}, walker.cookie)).body.contact).toMatchObject({ email: "walker@example.com", emailReminders: false });
+    expect(await contacting.sendToUser({ user: walker.user, sourceKey: "off", subject: "Reminder", text: "t", html: "h" })).toEqual({ queued: false });
+    await api(post("/settings/email/reminders", { enabled: true }, walker.cookie));
+    expect(await contacting.sendToUser({ user: walker.user, sourceKey: "on", subject: "Reminder", text: "t", html: "h" })).toEqual({ queued: true });
+    await api(post("/settings/email/remove", {}, walker.cookie));
+    expect((await api(post("/groups/list", {}, walker.cookie))).status).toBe(200);
+  });
+
   test("every settings endpoint requires a session", async () => {
     const api = handler();
     for (const [path, body] of [

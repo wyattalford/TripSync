@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
 import { api } from "./api.ts";
+import { settingsError } from "./settings.ts";
 import {
   MIN_PASSWORD_LENGTH, authFailure, validateAuthForm,
   type AuthField, type AuthMode, type FieldErrors,
@@ -10,10 +11,12 @@ import {
 // the parent then loads the account. `notice` explains why the person is here
 // (for example, a session that ended while they were using the app).
 const props = defineProps<{ notice?: string }>();
-const emit = defineEmits<{ "signed-in": [mode: AuthMode] }>();
+const emit = defineEmits<{ "signed-in": [mode: AuthMode, verificationNotice?: string] }>();
 
 const mode = ref<AuthMode>("sign-in");
 const username = ref("");
+const email = ref("");
+const emailReminders = ref(true);
 const password = ref("");
 const confirm = ref("");
 const showPassword = ref(false);
@@ -24,7 +27,7 @@ const fieldErrors = ref<FieldErrors>({});
 const formError = ref("");
 
 const registering = computed(() => mode.value === "register");
-const inputs: Record<AuthField, string> = { username: "auth-username", password: "auth-password", confirm: "auth-confirm" };
+const inputs: Record<AuthField, string> = { username: "auth-username", password: "auth-password", confirm: "auth-confirm", email: "auth-email" };
 
 watch(mode, () => {
   fieldErrors.value = {};
@@ -50,7 +53,7 @@ function describedBy(...ids: (string | false)[]) {
 
 async function focusFirstError() {
   await nextTick();
-  const first = (["username", "password", "confirm"] as const).find((field) => fieldErrors.value[field]);
+  const first = (["email", "username", "password", "confirm"] as const).find((field) => fieldErrors.value[field]);
   document.getElementById(first ? inputs[first] : "auth-form-error")?.focus();
 }
 
@@ -66,7 +69,7 @@ async function fail(step: AuthMode, error: string) {
 
 async function submit() {
   formError.value = "";
-  fieldErrors.value = validateAuthForm(mode.value, { username: username.value, password: password.value, confirm: confirm.value });
+  fieldErrors.value = validateAuthForm(mode.value, { username: username.value, email: email.value, password: password.value, confirm: confirm.value });
   if (Object.keys(fieldErrors.value).length) return focusFirstError();
   const credentials = { username: username.value.trim(), password: password.value };
   busy.value = true;
@@ -79,7 +82,23 @@ async function submit() {
     if ("error" in signedIn) return await fail("sign-in", signedIn.error);
     password.value = "";
     confirm.value = "";
-    emit("signed-in", mode.value);
+    // Account creation has succeeded. A delivery failure must lead to the verification
+    // screen with a retry, rather than making someone register the same account again.
+    let verificationNotice = "";
+    if (registering.value && email.value.trim()) {
+      try {
+        const preference = await api.settings.email.reminders({ enabled: emailReminders.value });
+        if ("error" in preference) {
+          verificationNotice = "Your account was created. Set your email preference and request a code in Settings.";
+          emit("signed-in", mode.value, verificationNotice);
+          return;
+        }
+        const result = await api.settings.email.request({ email: email.value.trim() });
+        verificationNotice = "error" in result ? settingsError("request", result.error)
+          : "Check your inbox and spam folder, then enter the confirmation code below. You can continue using OpenTime while the address is pending.";
+      } catch { verificationNotice = "Your account was created. Request a code in Settings to enable email reminders."; }
+    }
+    emit("signed-in", mode.value, verificationNotice);
   } catch {
     await fail(mode.value, "NETWORK_ERROR");
   } finally {
@@ -98,6 +117,14 @@ async function submit() {
     </p>
 
     <form novalidate @submit.prevent="submit">
+      <div v-if="registering" class="field">
+        <label :for="inputs.email">Email address (optional)</label>
+        <p id="auth-email-hint">Confirm this address with a six-digit code before receiving email reminders. You can also add it later in Settings.</p>
+        <p v-if="fieldErrors.email" id="auth-email-error" class="field-error">{{ fieldErrors.email }}</p>
+        <input :id="inputs.email" v-model="email" type="email" autocomplete="email" :disabled="busy" :aria-invalid="!!fieldErrors.email" :aria-describedby="describedBy('auth-email-hint', !!fieldErrors.email && 'auth-email-error')" />
+        <label v-if="email.trim()" class="email-choice"><input v-model="emailReminders" type="checkbox" :disabled="busy" />Email me gathering reminders after confirmation</label>
+      </div>
+
       <div class="field">
         <div class="label-row">
           <label :for="inputs.username">Username</label>
@@ -202,6 +229,8 @@ async function submit() {
 }
 .auth-panel h2 { margin: 0 0 1.25rem; color: #172f35; font-size: clamp(1.45rem, 5vw, 1.75rem); letter-spacing: -.02em; }
 .auth-panel form { gap: 1rem; }
+.email-choice { display: flex; align-items: center; gap: .65rem; font-size: .9rem; }
+.email-choice input { width: 1.2rem; height: 1.2rem; flex: none; }
 
 .field { display: grid; gap: .4rem; min-width: 0; }
 .label-row { position: relative; display: flex; align-items: center; gap: .4rem; }

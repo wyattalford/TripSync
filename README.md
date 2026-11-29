@@ -63,6 +63,20 @@ Reminders always appear in Notifications. To also send them by email, set these 
 
 People add and verify their address under **Settings** (gear icon). Delivery failures are retried with backoff and logged as "Email delivery will retry".
 
+### Beta completion work
+
+The Beta adds searchable member lists under **Members and group details**, owner-selected member removal, owner-only group renaming, and **Select all current members** when proposing a gathering. Renaming preserves the group ID and join link. Removing multiple members uses individual authorized requests and reports partial progress if one fails. Existing username removal remains available to revoke pending invitations.
+
+Confirmed attendees also see a private **Outside your current openings** hint when a future gathering is not fully covered by their own openings. Private openings and adjacent intervals count as coverage. The hint does not change attendance; each person can keep their commitment, update free time, or explicitly withdraw (organizers can edit or cancel).
+
+Email remains optional. Signup can collect an address and an email-reminder preference, then open Settings to confirm the six-digit code. You can use the app without an address or while confirmation is pending. Settings can enable or disable email reminders before or after confirmation; reminders are emailed only to a confirmed address with the preference on. Turning the preference off cancels unsent queued reminder emails, while confirmation emails remain available. Removing the address cancels unsent emails; messages already in flight cannot be recalled.
+
+Today is highlighted in both calendars, opening drafts and shared-time filters have clearer layouts, global status messages clear after five seconds or navigation, and roster/notice navigation checks current membership. The proposal invite-all control uses the same divider styling as opening sharing.
+
+On November 29, these changes passed all 216 tests against disposable standalone MongoDB, design and generated-artifact checks, backend and Vue type checks, and the production build. A local browser check verified rename, member search/removal, invite-all selection/clearing, and the difference between covered and uncovered confirmed plans. The roster and proposal layouts were inspected at 390-pixel width. This is local evidence, not a completed public Beta walkthrough.
+
+Before F5 (December 2, 11:59 p.m. ET): confirm production email-provider setup with Desire and test delivery, review the single-process Gathering deployment constraint, deploy the reviewed commit, and run every journey on that public build. Record a narrated Beta demonstration and link it here; the Alpha recording below describes the earlier version. Submit the exact deployed commit URL, public app URL, and Beta recording link in Commons. Schedule F6 participants while finishing the release.
+
 ### Alpha validation and release
 
 [Watch the narrated Alpha user journey](https://drive.google.com/file/d/1GNy_hlNqsa6d0yTXKlV8FH6leV3036St/view?usp=sharing)

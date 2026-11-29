@@ -125,6 +125,13 @@ actions
       set user's membership to MEMBER
       return
 
+  rename (user: User, group: Group, name: String) : return ()
+    where group is ACTIVE, user is its owner, and name is not blank
+    then
+      replace the group name with the trimmed name
+      preserve group identity, membership, and join URL
+      return
+
   decline (user: User, group: Group) : return ()
     where group is ACTIVE and user's membership is PENDING
     then
@@ -650,6 +657,8 @@ state
     a text String
     a createdAt DateTime
     an optional sentAt DateTime
+    an optional cancelledAt DateTime
+    a kind String
     an attempts Number
     a nextAttemptAt DateTime
     unique user and sourceKey
@@ -671,7 +680,16 @@ actions
       return email
 
   removeEmail (user: User) : return ()
+    then
+      clear the verified and pending addresses and the code
+      cancel unsent queued emails for this user
+      return
+
   setEmailReminders (user: User, enabled: Flag) : return ()
+    then
+      save enabled as the user's email reminder preference
+      if disabled, cancel unsent notification emails, retaining verification codes
+      return
 
   sendToUser (user: User, sourceKey: String, subject: String, text: String)
     : return (queued: Flag)
@@ -691,6 +709,8 @@ queries
 ```
 
 **Notes.** Verifying before sending keeps OpenTime from emailing someone who never asked for it. Codes are stored only as a derived hash, expire after 15 minutes, and allow five attempts; a new code can be requested once a minute. A changed address stays pending, and reminders keep going to the old verified address until the new one is confirmed. Delivery uses a free provider (Resend or Brevo) chosen by environment settings; a worker sends queued emails and retries failures with backoff, giving up after five attempts. Without email, reminders still appear in the app.
+
+Signup offers email and an email-reminder preference as optional fields. Adding an address leads to its confirmation step in Settings, while all app features remain available. Settings can toggle email reminders during pending confirmation or afterward. Turning them off cancels queued, unsent notification email but leaves verification codes available; email already in flight cannot be recalled. In-app notices and reminders are independent of this preference.
 
 ## Who Receives Reminders, and How
 
@@ -910,7 +930,7 @@ then
 
 ### View a gathering and flag changed willingness
 
-**Planned after Alpha.** The Alpha view returns the current gathering and responses but does not yet compute `reviewNeeded`. The team deferred this personal warning; editing an opening never silently changes a confirmed attendance record.
+**Implemented for Beta.** Both list and detail views compute the requester's `reviewNeeded` flag from Gathering's authorized query results and AvailabilitySharing's own-opening query through a pure Sync Engine computation. Editing an opening never silently changes a confirmed attendance record. Openings need not be shared with this group to cover the person's commitment, and adjacent openings count as continuous coverage.
 
 ```text
 when

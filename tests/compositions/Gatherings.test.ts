@@ -33,6 +33,43 @@ describe("OpenTime gathering boundary", () => {
   beforeEach(resetTestDatabase);
   afterAll(async () => { await resetTestDatabase(); await client.close(); });
 
+  test("personal review flags stay private and never change confirmed attendance", async () => {
+    const api = handler();
+    async function account(username: string) {
+      const { user } = await (await api(post("/auth/register", { username, password: "safe password" }))).json() as { user: string };
+      const signedIn = await api(post("/auth/sign-in", { username, password: "safe password" }));
+      return { user, cookie: signedIn.headers.get("set-cookie")!.split(";", 1)[0] };
+    }
+    const alice = await account("alice"), bob = await account("bob"), outsider = await account("outsider");
+    const { group } = await (await api(post("/groups/create", { name: "Original" }, alice.cookie))).json() as { group: string };
+    expect((await api(post("/groups/rename", { group, name: "Movie crew" }, bob.cookie))).status).toBe(403);
+    expect((await api(post("/groups/rename", { group, name: {} }, alice.cookie))).status).toBe(400);
+    expect((await api(post("/groups/rename", { group, name: "Movie crew" }, alice.cookie))).status).toBe(200);
+    await api(post("/groups/invite", { group, username: "bob" }, alice.cookie));
+    await api(post("/groups/accept", { group }, bob.cookie));
+    const start = at(2), end = at(4), middle = at(3);
+    const { opening } = await (await api(post("/openings/create", { start, end }, alice.cookie))).json() as { opening: string };
+    const { gathering, version } = await (await api(post("/gatherings/propose", { group, invitees: [bob.user], purpose: "movie", activity: "Film", place: "Lounge", start, end }, alice.cookie))).json() as { gathering: string; version: string };
+    await api(post("/gatherings/accept", { gathering, version }, bob.cookie));
+    await api(post("/gatherings/confirm", { gathering, version, expectedAttendees: [alice.user, bob.user] }, alice.cookie));
+    async function detail(cookie: string) { return (await api(post("/gatherings/get", { gathering }, cookie))).json(); }
+    expect(await detail(alice.cookie)).toMatchObject({ reviewNeeded: false, attendees: [alice.user, bob.user] });
+    expect(await detail(bob.cookie)).toMatchObject({ reviewNeeded: true });
+    expect((await api(post("/gatherings/get", { gathering }, outsider.cookie))).status).toBe(403);
+    await api(post("/openings/revise", { opening, start, end: middle, audiences: [] }, alice.cookie));
+    expect(await detail(alice.cookie)).toMatchObject({ reviewNeeded: true, status: "CONFIRMED", attendees: [alice.user, bob.user] });
+    await api(post("/openings/create", { start: middle, end }, alice.cookie));
+    expect(await detail(alice.cookie)).toMatchObject({ reviewNeeded: false });
+    const listed = await (await api(post("/gatherings/list", {}, alice.cookie))).json();
+    expect(listed).toMatchObject({ gatherings: [{ gathering, reviewNeeded: false }] });
+    expect(JSON.stringify(listed)).not.toContain('"openings"');
+    expect(JSON.stringify(await detail(bob.cookie))).not.toContain('"openings"');
+    await api(post("/openings/withdraw", { opening }, alice.cookie));
+    expect(await detail(alice.cookie)).toMatchObject({ reviewNeeded: true });
+    await api(post("/gatherings/cancel", { gathering, version }, alice.cookie));
+    expect(await detail(alice.cookie)).toMatchObject({ reviewNeeded: false, status: "CANCELLED" });
+  });
+
   test("keeps silence pending, confirms the exact roster, and masks commitments", async () => {
     const api = handler();
     async function account(username: string) {

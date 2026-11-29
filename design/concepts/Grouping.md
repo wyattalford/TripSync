@@ -53,6 +53,19 @@ create(owner: User, name: String) : returns (group: Group)
     add owner as MEMBER
     returns group
 
+rename(user: User, group: Group, name: String) : returns ()
+  where name is blank
+  then
+    refuses INVALID_GROUP "Enter a group name."
+  where group is not ACTIVE or user is not its owner
+  then
+    refuses GROUP_FORBIDDEN "Only the owner can rename an active group."
+  where group is ACTIVE, user is owner, and name is not blank
+  then
+    replace the group's name with the trimmed name
+    keep its identity, memberships, and join URL
+    returns
+
 invite(user: User, group: Group, invitee: User) : returns ()
   where group is not ACTIVE or user is not its owner or invitee is user
   then

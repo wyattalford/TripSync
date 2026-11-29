@@ -2,13 +2,19 @@ import { describe, expect, test } from "bun:test";
 import { MIN_PASSWORD_LENGTH, authFailure, validateAuthForm } from "../../frontend/src/authForm.ts";
 import { createSessionAwareFetch, endsSession, onSessionEnded } from "../../frontend/src/session.ts";
 
-const valid = { username: "john", password: "safe password", confirm: "safe password" };
+const valid = { email: "john@example.test", username: "john", password: "safe password", confirm: "safe password" };
 
 describe("sign-in and registration form", () => {
+  test("signup email is optional, but a supplied address must be valid", () => {
+    expect(validateAuthForm("register", { ...valid, email: "" })).toEqual({});
+    expect(validateAuthForm("register", { ...valid, email: "  " })).toEqual({});
+    expect(validateAuthForm("register", { ...valid, email: "invalid" }).email).toContain("valid email");
+    expect(validateAuthForm("sign-in", { ...valid, email: "" })).toEqual({});
+  });
   test("accepts complete sign-in and registration forms", () => {
     expect(validateAuthForm("sign-in", { ...valid, confirm: "" })).toEqual({});
     expect(validateAuthForm("register", valid)).toEqual({});
-    expect(validateAuthForm("register", { username: "  John ", password: "12345678", confirm: "12345678" })).toEqual({});
+    expect(validateAuthForm("register", { email: "john@example.test", username: "  John ", password: "12345678", confirm: "12345678" })).toEqual({});
   });
 
   test("requires a username in both modes", () => {
@@ -38,7 +44,7 @@ describe("sign-in and registration form", () => {
   });
 
   test("reports every problem at once", () => {
-    expect(validateAuthForm("register", { username: "", password: "short", confirm: "" })).toEqual({
+    expect(validateAuthForm("register", { ...valid, username: "", password: "short", confirm: "" })).toEqual({
       username: "Enter a username.", password: "Use at least 8 characters.",
     });
   });

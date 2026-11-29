@@ -40,11 +40,13 @@ a set of Emails with
   a html String
   a createdAt DateTime
   an optional sentAt DateTime
+  an optional cancelledAt DateTime
+  a kind String
   an attempts Number
   a nextAttemptAt DateTime
   unique user and sourceKey
 
-Rule: An email is queued only to a verified address. A user with no address, an address that is not verified yet, or email reminders turned off receives nothing by email.
+Rule: Notification emails are queued only to a verified address with email reminders on. Verification codes are the exception and go to the address the user asks to confirm.
 Rule: While a new address is pending, emails keep going to the previously verified address, if any.
 Rule: Verification codes are six digits, stored only as a derived verifier, expire after 15 minutes, and allow five attempts.
 Rule: A new code can be requested at most once per minute.
@@ -82,12 +84,14 @@ removeEmail(user: User) : returns ()
   where always
   then
     clear the user's email, pending address, and code
+    cancel unsent queued emails for this user
     returns
 
 setEmailReminders(user: User, enabled: Flag) : returns ()
   where always
   then
     set emailReminders to enabled
+    if disabled, cancel unsent notification emails but retain verification emails
     returns
 
 sendToUser(user: User, sourceKey: String, subject: String, text: String, html: String) : returns (queued: Flag)
@@ -120,5 +124,5 @@ _contact(user: User) : one (contact: ContactDetails)
   Returns the verified address, pending address, and email preference, without codes.
 
 _pendingEmails(now: DateTime) : one (emails: PendingEmails)
-  Returns unsent emails whose next attempt is due and that have fewer than five attempts. Internal to delivery; never a public endpoint.
+  Returns unsent, uncancelled emails whose next attempt is due and that have fewer than five attempts. Internal to delivery; never a public endpoint.
 ```

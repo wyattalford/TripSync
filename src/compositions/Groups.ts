@@ -15,6 +15,15 @@ const Create = endpoint(
   { ...options, input: { required: ["session", "name"] } },
 );
 
+const Rename = endpoint(
+  "/groups/rename",
+  ({ session, group, name, user }) => receive({ session, group, name })
+    .then(Authenticating.authenticate({ session }).responds({ user }))
+    .then(Grouping.rename({ user, group, name }).responds({}))
+    .then(respond({ renamed: true })),
+  { ...options, input: { required: ["session", "group", "name"] } },
+);
+
 const Invite = endpoint(
   "/groups/invite",
   ({ session, group, username, user, invitee }) => receive({ session, group, username })
@@ -126,4 +135,4 @@ const Close = endpoint(
   { ...options, input: { required: ["session", "group"] } },
 );
 
-export const composition = { Create, Invite, Accept, Decline, Join, List, Members, Link, Leave, Remove, Close };
+export const composition = { Create, Rename, Invite, Accept, Decline, Join, List, Members, Link, Leave, Remove, Close };

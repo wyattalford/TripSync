@@ -4,6 +4,8 @@ Every endpoint authenticates the request cookie. Users create private dated free
 
 The endpoints are [create](reaction:OpenTime.Openings.Create), [publish](reaction:OpenTime.Openings.Publish), [revise](reaction:OpenTime.Openings.Revise), [withdraw](reaction:OpenTime.Openings.Withdraw), [mine](reaction:OpenTime.Openings.Mine), [find overlap](reaction:OpenTime.Openings.FindOverlap), [selected-member search](reaction:OpenTime.Openings.FindSelectedOverlap), and [availability calendar](reaction:OpenTime.Openings.Calendar). Search authenticates the requester and reads membership, shared openings, and confirmed commitments sequentially on Alpha's standalone MongoDB. Full-group search returns common intervals or the best partial-group suggestions. Selected-member search includes the requester and returns only common intervals for the selected current members. The calendar returns availability counts and qualifying windows, not identities or individual opening rows. Results may become stale after a concurrent change.
 
+The Vue shared calendar is the entry point for both group-wide and selected-member planning. Choosing a slot opens its detail dialog; proposing it carries the interval and selected invitees into the proposal form. The editor supports multiple dated opening drafts, reviews their times, and shares them with selected current groups. Highlighting today and changing the layout do not change endpoint permissions or persistence.
+
 ```endpoints
 OpenTime.Openings.Create at /openings/create
 OpenTime.Openings.Publish at /openings/publish

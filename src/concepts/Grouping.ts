@@ -62,6 +62,17 @@ export class GroupingConcept {
     return { group };
   }
 
+  async rename({ user, group, name }: { user: string; group: string; name: string }) {
+    const cleanedName = name.trim();
+    if (!cleanedName) throw new InvalidGroup("Enter a group name.");
+    const result = await this.groups.updateOne(
+      { _id: group, owner: user, status: "ACTIVE" },
+      { $set: { name: cleanedName } },
+    );
+    if (!result.matchedCount) throw new GroupForbidden("Only the owner can rename an active group.");
+    return {};
+  }
+
   async invite({ user, group, invitee }: { user: string; group: string; invitee: string }) {
     if (user === invitee) throw new GroupForbidden("Only the owner can invite another account.");
     const key = membershipKey(invitee);

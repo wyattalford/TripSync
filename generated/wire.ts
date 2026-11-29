@@ -123,16 +123,17 @@ export type OpenTimeWire = {
     output: {
       "accepted": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["accepted"]>>;
       "activity": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["activity"]>>;
-      "attendees": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["attendees"]>>;
+      "attendees": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.computations)["gatheringReviewNeeded"]["fn"]>[0], ["attendees"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["attendees"]>]>>;
       "context": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["context"]>>;
-      "end": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["end"]>>;
+      "end": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.computations)["gatheringReviewNeeded"]["fn"]>[0], ["end"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["end"]>]>>;
       "gathering": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>[0], ["gathering"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Gathering"]["_visibleTo"]>[0], ["gathering"]>]>>;
       "invitees": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["invitees"]>>;
       "organizer": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["organizer"]>>;
       "place": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["place"]>>;
       "purpose": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["purpose"]>>;
-      "start": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["start"]>>;
-      "status": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["status"]>>;
+      "reviewNeeded": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.computations)["gatheringReviewNeeded"]["fn"]>>, []>>;
+      "start": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.computations)["gatheringReviewNeeded"]["fn"]>[0], ["start"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["start"]>]>>;
+      "status": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.computations)["gatheringReviewNeeded"]["fn"]>[0], ["status"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["status"]>]>>;
       "version": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["version"]>>;
     };
     error: { error: AppWideError | "GATHERING_FORBIDDEN" | "INVALID_INPUT" | "UNKNOWN_SESSION" };
@@ -154,7 +155,7 @@ export type OpenTimeWire = {
       "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Authenticating"]["authenticate"]>[0], ["session"]>>;
     };
     output: {
-      "gatherings": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_listFor"]>>>, ["gatherings"]>>;
+      "gatherings": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.computations)["reviewedGatherings"]["fn"]>>, []>>;
     };
     error: { error: AppWideError | "INVALID_INPUT" | "UNKNOWN_SESSION" };
   };
@@ -296,6 +297,17 @@ export type OpenTimeWire = {
       "removed": true;
     };
     error: { error: AppWideError | "GROUP_FORBIDDEN" | "GROUP_NOT_FOUND" | "INVALID_INPUT" | "UNKNOWN_SESSION" };
+  };
+  "/groups/rename": {
+    input: {
+      "group": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["rename"]>[0], ["group"]>>;
+      "name": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["rename"]>[0], ["name"]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Authenticating"]["authenticate"]>[0], ["session"]>>;
+    };
+    output: {
+      "renamed": true;
+    };
+    error: { error: AppWideError | "GROUP_FORBIDDEN" | "INVALID_GROUP" | "INVALID_INPUT" | "UNKNOWN_SESSION" };
   };
   "/notices/list": {
     input: {
@@ -584,16 +596,17 @@ export type OpenTimeWireHttp = {
     output: {
       "accepted": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["accepted"]>>;
       "activity": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["activity"]>>;
-      "attendees": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["attendees"]>>;
+      "attendees": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.computations)["gatheringReviewNeeded"]["fn"]>[0], ["attendees"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["attendees"]>]>>;
       "context": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["context"]>>;
-      "end": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["end"]>>;
+      "end": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.computations)["gatheringReviewNeeded"]["fn"]>[0], ["end"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["end"]>]>>;
       "gathering": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>[0], ["gathering"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Gathering"]["_visibleTo"]>[0], ["gathering"]>]>>;
       "invitees": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["invitees"]>>;
       "organizer": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["organizer"]>>;
       "place": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["place"]>>;
       "purpose": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["purpose"]>>;
-      "start": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["start"]>>;
-      "status": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["status"]>>;
+      "reviewNeeded": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.computations)["gatheringReviewNeeded"]["fn"]>>, []>>;
+      "start": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.computations)["gatheringReviewNeeded"]["fn"]>[0], ["start"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["start"]>]>>;
+      "status": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.computations)["gatheringReviewNeeded"]["fn"]>[0], ["status"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["status"]>]>>;
       "version": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_get"]>>>, ["version"]>>;
     };
     error: { error: HttpAppWideError | "FORBIDDEN" | "INVALID_REQUEST" | "UNAUTHORIZED" };
@@ -612,7 +625,7 @@ export type OpenTimeWireHttp = {
   "/gatherings/list": {
     input: Record<string, never>;
     output: {
-      "gatherings": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Gathering"]["_listFor"]>>>, ["gatherings"]>>;
+      "gatherings": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.computations)["reviewedGatherings"]["fn"]>>, []>>;
     };
     error: { error: HttpAppWideError | "INVALID_REQUEST" | "UNAUTHORIZED" };
   };
@@ -740,6 +753,16 @@ export type OpenTimeWireHttp = {
       "removed": true;
     };
     error: { error: HttpAppWideError | "FORBIDDEN" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
+  "/groups/rename": {
+    input: {
+      "group": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["rename"]>[0], ["group"]>>;
+      "name": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["rename"]>[0], ["name"]>>;
+    };
+    output: {
+      "renamed": true;
+    };
+    error: { error: HttpAppWideError | "FORBIDDEN" | "INVALID_REQUEST" | "UNAUTHORIZED" };
   };
   "/notices/list": {
     input: Record<string, never>;
