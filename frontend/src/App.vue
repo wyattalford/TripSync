@@ -6,8 +6,8 @@ import SharedCalendar from "./SharedCalendar.vue";
 import AuthPanel from "./AuthPanel.vue";
 import NoticesPanel from "./NoticesPanel.vue";
 import AppHeader from "./AppHeader.vue";
+import { parseDestination, unreadCount, type NoticeSummary } from "./notices.ts";
 import SettingsPanel from "./SettingsPanel.vue";
-import { unreadCount, type NoticeSummary } from "./notices.ts";
 import { sectionFromLocation as sectionForUrl, sectionHref, type Section } from "./nav.ts";
 import { onSessionEnded } from "./session.ts";
 import { parseLocalOpeningTime, type CalendarSelection } from "./calendar.ts";
@@ -92,10 +92,19 @@ const loading = ref(true);
 const message = ref("");
 const messageKind = ref<"error" | "success">("success");
 
+let messageTimer: ReturnType<typeof setTimeout> | undefined;
+
 function showMessage(text: string, kind: "error" | "success") {
+  clearTimeout(messageTimer);
   message.value = text;
   messageKind.value = kind;
+  messageTimer = setTimeout(() => { message.value = ""; }, 5_000);
 }
+
+watch(activeSection, () => {
+  clearTimeout(messageTimer);
+  message.value = "";
+});
 
 function groupError(error: string): string {
   if (error === "UNAUTHORIZED") return "Your session ended. Sign in again.";
@@ -146,12 +155,14 @@ async function openNotice(item: NoticeSummary) {
     if ("error" in result) return showMessage("Could not mark this notice read. Try again.", "error");
     await refreshNotices();
   }
-  if (!/^\/(groups|gatherings)\/[0-9a-f-]{36}$/.test(item.destination)) return;
+  const destination = parseDestination(item.destination);
+  if (!destination) return;
   history.pushState({}, "", item.destination);
   syncSection();
-  await Promise.all([refreshGroups(), refreshGatherings()]);
+  await refreshGroups();
+  if (destination.kind === "gathering") await refreshGatherings();
   await nextTick();
-  const target = document.getElementById(`destination-${item.destination.split("/")[2]}`);
+  const target = document.getElementById(`destination-${destination.id}`);
   if (target) target.scrollIntoView({ behavior: "smooth" });
   else showMessage("This item is no longer available to your account.", "error");
 }
@@ -162,9 +173,9 @@ function memberName(group: string, user: string): string {
 
 async function loadRoster(group: string, quiet = false) {
   const user = currentUser.value;
-  if (!group || !user) return;
+  if (!group || !user || !groups.value.some((item) => item.group === group && item.membership === "MEMBER")) return;
   const result = await api.groups.members({ group });
-  if (currentUser.value !== user) return;
+  if (currentUser.value !== user || !groups.value.some((item) => item.group === group && item.membership === "MEMBER")) return;
   if ("error" in result) {
     if (!quiet) {
       showMessage(groupError(result.error), "error");
@@ -506,6 +517,8 @@ async function refreshGroups() {
   } else {
     groups.value = result.groups;
   }
+  const memberGroups = new Set(groups.value.filter((group) => group.membership === "MEMBER").map((group) => group.group));
+  rosters.value = Object.fromEntries(Object.entries(rosters.value).filter(([group]) => memberGroups.has(group)));
 }
 
 function clearAccount() {
@@ -542,7 +555,10 @@ async function refreshAccount() {
     const result = await api.auth.current();
     currentUsername.value = "error" in result ? "" : result.username;
     currentUser.value = "error" in result ? "" : result.user;
-    if (currentUser.value) await Promise.all([refreshGroups(), refreshOpenings(), refreshGatherings(), refreshNotices()]);
+    if (currentUser.value) {
+      await refreshGroups();
+      await Promise.all([refreshOpenings(), refreshGatherings(), refreshNotices()]);
+    }
   } catch {
     clearAccount();
     showMessage("OpenTime could not reach the server. Try again.", "error");
@@ -764,19 +780,22 @@ onUnmounted(() => {
                 <div><label for="opening-start">From</label><input id="opening-start" v-model="openingStart" type="datetime-local" :disabled="busy || selectedOpeningEnded" required /></div>
                 <div><label for="opening-end">Until</label><input id="opening-end" v-model="openingEnd" type="datetime-local" :disabled="busy || selectedOpeningEnded" required /></div>
               </div>
-              <div v-for="(draft, index) in openingDrafts" v-else :key="index" class="opening-draft">
-                <strong>Opening {{ index + 1 }}</strong>
-                <div class="time-fields">
-                  <div><label :for="`opening-start-${index}`">From</label><input :id="`opening-start-${index}`" v-model="draft.start" type="datetime-local" :disabled="busy" required /></div>
-                  <div><label :for="`opening-end-${index}`">Until</label><input :id="`opening-end-${index}`" v-model="draft.end" type="datetime-local" :disabled="busy" required /></div>
+              <div v-else class="opening-drafts">
+                <div v-for="(draft, index) in openingDrafts" :key="index" class="opening-draft">
+                  <strong>Opening {{ index + 1 }}</strong>
+                  <div class="opening-draft-range">
+                    <input :id="`opening-start-${index}`" v-model="draft.start" type="datetime-local" :aria-label="`Opening ${index + 1} start`" :disabled="busy" required />
+                    <span aria-hidden="true">–</span>
+                    <input :id="`opening-end-${index}`" v-model="draft.end" type="datetime-local" :aria-label="`Opening ${index + 1} end`" :disabled="busy" required />
+                  </div>
+                  <button v-if="openingDrafts.length > 1" type="button" class="secondary" :disabled="busy" @click="openingDrafts.splice(index, 1)">Remove opening {{ index + 1 }}</button>
                 </div>
-                <button v-if="openingDrafts.length > 1" type="button" class="secondary" :disabled="busy" @click="openingDrafts.splice(index, 1)">Remove opening {{ index + 1 }}</button>
               </div>
               <fieldset v-if="!selectedOpeningEnded" class="group-choices">
                 <legend>Share with groups</legend>
                 <p v-if="shareableGroups.length === 0">Join a group to share this opening. You can save it privately now.</p>
                 <template v-else>
-                  <label class="check-row select-all-row"><input type="checkbox" :checked="allOpeningGroupsSelected" :disabled="busy" @change="openingAudiences = ($event.target as HTMLInputElement).checked ? shareableGroups.map((group) => group.group) : []" />Select all current groups</label>
+                  <div class="select-all-divider"><label class="check-row select-all-row"><input type="checkbox" :checked="allOpeningGroupsSelected" :disabled="busy" @change="openingAudiences = ($event.target as HTMLInputElement).checked ? shareableGroups.map((group) => group.group) : []" />Select all current groups</label></div>
                 </template>
                 <label v-for="group in shareableGroups" :key="group.group" class="check-row">
                   <input v-model="openingAudiences" type="checkbox" :value="group.group" :disabled="busy" />{{ group.name }}

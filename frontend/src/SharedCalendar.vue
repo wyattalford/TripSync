@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
 import { api } from "./api.ts";
-import { addDays, parseLocalOpeningTime, selectedIntervals, startOfWeek } from "./calendar.ts";
+import { addDays, isToday, parseLocalOpeningTime, selectedIntervals, startOfWeek } from "./calendar.ts";
 import { selectedOverlapCalendar, sharedDaySegments, sharedDetails, type CalendarData, type CountInterval, type SharedSegment } from "./sharedCalendar.ts";
 
 const props = defineProps<{ groups: { group: string; name: string; membership: string }[]; currentUser: string; busy: boolean; active: boolean }>();
@@ -172,13 +172,17 @@ function segmentStyle(segment: SharedSegment) {
 <template>
   <section class="status-panel overlap-panel calendar-panel" aria-labelledby="shared-calendar-title">
     <h3 id="shared-calendar-title">Find shared time</h3>
-    <p>Choose a group to see how many members are free. Darker teal means more members are available.</p>
-    <div class="search-fields">
+    <p>Choose a group to see how many members are free. The rest of the fields are optional. Darker teal means more members are available.</p>
+    <div class="shared-options">
+    <div>
+    <div class="search-fields inline-fields">
       <div><label for="search-group">Group</label><select id="search-group" v-model="group" :disabled="busy"><option value="">Choose a group</option><option v-for="item in groups.filter((item) => item.membership === 'MEMBER')" :key="item.group" :value="item.group">{{ item.name }}</option></select></div>
-      <div><label for="search-from">From (optional)</label><input id="search-from" v-model="from" type="datetime-local" /></div>
-      <div><label for="search-to">Until (optional)</label><input id="search-to" v-model="to" type="datetime-local" /></div>
-      <div><label for="search-duration">At least (optional)</label><input id="search-duration" v-model="duration" type="number" min="1" step="1" placeholder="Duration in minutes" /></div>
+      <div><label for="search-from">From</label><input id="search-from" v-model="from" type="datetime-local" /></div>
+      <div><label for="search-to">Until</label><input id="search-to" v-model="to" type="datetime-local" /></div>
+      <div><label for="search-duration">At least</label><input id="search-duration" v-model="duration" type="number" min="1" step="1" placeholder="Duration in minutes" /></div>
     </div>
+    </div>
+    <div class="shared-options-side">
     <fieldset class="group-choices">
       <legend>Who needs to be there?</legend>
       <label class="check-row"><input v-model="scope" type="radio" value="everyone" :disabled="busy" /> Everyone in the group</label>
@@ -197,6 +201,8 @@ function segmentStyle(segment: SharedSegment) {
     </fieldset>
     <label v-if="scope === 'everyone'" class="shared-filter"><input v-model="everyone" type="checkbox" /> Gray out times when not everyone is available</label>
     <p v-else class="calendar-hint">Only times that work for everyone selected can be chosen.</p>
+    </div>
+    </div>
     <p v-if="scopeError" class="shared-error" role="alert">{{ scopeError }}</p>
     <p v-if="!group" class="calendar-hint">Select a group to show its calendar.</p>
     <p v-else-if="scope === 'selected' && !selectedReady" class="calendar-hint">Choose at least one other current member to show the calendar.</p>
@@ -220,11 +226,11 @@ function segmentStyle(segment: SharedSegment) {
           <div class="calendar-grid">
             <div class="calendar-header">
               <div class="calendar-corner">Time</div>
-              <div v-for="day in days" :key="day.toISOString()" class="calendar-day"><span>{{ day.toLocaleDateString(undefined, { weekday: "short" }) }}</span><strong>{{ day.toLocaleDateString(undefined, { month: "short", day: "numeric" }) }}</strong></div>
+              <div v-for="day in days" :key="day.toISOString()" class="calendar-day" :class="{ today: isToday(day) }" :aria-current="isToday(day) ? 'date' : undefined"><span>{{ day.toLocaleDateString(undefined, { weekday: "short" }) }}</span><strong>{{ day.toLocaleDateString(undefined, { month: "short", day: "numeric" }) }}</strong></div>
             </div>
             <div class="calendar-body">
               <div class="calendar-times"><div v-for="slot in slots" :key="slot" class="calendar-time" :class="{ half: slot % 2 }">{{ slotTime(slot) }}</div></div>
-              <div v-for="(day, index) in days" :key="day.toISOString()" class="calendar-column shared-calendar-column">
+              <div v-for="(day, index) in days" :key="day.toISOString()" class="calendar-column shared-calendar-column" :class="{ today: isToday(day) }">
                 <div v-for="slot in slots" :key="slot" class="calendar-cell" :class="{ half: slot % 2, 'transition-slot': transitionSlots[index]?.[slot] }" :title="transitionSlots[index]?.[slot] ? 'Ambiguous or nonexistent local time' : undefined"></div>
                 <button v-for="segment in segments[index]" :key="segment.start" type="button" class="shared-segment" :style="segmentStyle(segment)" :aria-label="label(segment)" :disabled="segment.muted" @click="selectSegment(segment)"></button>
               </div>

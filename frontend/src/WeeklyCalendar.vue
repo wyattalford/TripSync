@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { addDays, dayOpeningBlocks, selectedIntervals, startOfWeek, type CalendarOpening, type CalendarSelection } from "./calendar.ts";
+import { addDays, dayOpeningBlocks, isToday, selectedIntervals, startOfWeek, type CalendarOpening, type CalendarSelection } from "./calendar.ts";
 
 const props = defineProps<{ openings: CalendarOpening[]; busy: boolean }>();
 const emit = defineEmits<{
@@ -87,7 +87,7 @@ function openingTime(opening: CalendarOpening): string {
       <div class="calendar-grid" @pointermove="moveDrag" @pointerup="endDrag" @pointercancel="drag = null">
         <div class="calendar-header">
           <div class="calendar-corner">Time</div>
-          <div v-for="day in days" :key="day.toISOString()" class="calendar-day">
+          <div v-for="day in days" :key="day.toISOString()" class="calendar-day" :class="{ today: isToday(day) }" :aria-current="isToday(day) ? 'date' : undefined">
             <span>{{ day.toLocaleDateString(undefined, { weekday: "short" }) }}</span>
             <strong>{{ day.toLocaleDateString(undefined, { month: "short", day: "numeric" }) }}</strong>
           </div>
@@ -96,7 +96,7 @@ function openingTime(opening: CalendarOpening): string {
           <div class="calendar-times">
             <div v-for="slot in slots" :key="slot" class="calendar-time" :class="{ half: slot % 2 }">{{ slotTime(slot) }}</div>
           </div>
-          <div v-for="(day, dayIndex) in days" :key="day.toISOString()" class="calendar-column" :data-calendar-day="dayIndex">
+          <div v-for="(day, dayIndex) in days" :key="day.toISOString()" class="calendar-column" :class="{ today: isToday(day) }" :data-calendar-day="dayIndex">
             <div v-for="slot in slots" :key="slot" class="calendar-cell" :class="{ selecting: selected(dayIndex, slot), half: slot % 2 }">
               <button type="button" class="calendar-slot" :disabled="busy" :aria-label="`Select ${day.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })} at ${slotTime(slot)}`" @pointerdown="startDrag($event, dayIndex, slot)" @click="$event.detail === 0 && choose(dayIndex, dayIndex, slot, slot)"></button>
             </div>
