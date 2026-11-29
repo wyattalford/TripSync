@@ -48,6 +48,20 @@ describe("Contacting", () => {
   });
   afterAll(async () => { await reset(); await client.close(); });
 
+  test("turning reminders off cancels queued notices but preserves confirmation codes", async () => {
+    await verified("walker", "walker@example.com");
+    await contacting.sendToUser({ user: "walker", sourceKey: "reminder:queued", subject: "Queued reminder", text: "Reminder", html: "<p>Reminder</p>" });
+    await contacting.setEmailReminders({ user: "walker", enabled: false });
+    expect((await contacting._pendingEmails({ now })).emails.some((item) => item.subject === "Queued reminder")).toBe(false);
+    expect((await contacting._pendingEmails({ now })).emails.some((item) => item.subject.startsWith("Your OpenTime code"))).toBe(true);
+    await contacting.setEmailReminders({ user: "walker", enabled: true });
+    expect((await contacting._pendingEmails({ now })).emails.some((item) => item.subject === "Queued reminder")).toBe(false);
+    await contacting.sendToUser({ user: "walker", sourceKey: "reminder:new", subject: "New reminder", text: "Reminder", html: "<p>Reminder</p>" });
+    expect((await contacting._pendingEmails({ now })).emails.some((item) => item.subject === "New reminder")).toBe(true);
+    await contacting.removeEmail({ user: "walker" });
+    expect((await contacting._pendingEmails({ now })).emails).toHaveLength(0);
+  });
+
   test("principle: an address is used only after its emailed code is entered", async () => {
     expect(await contacting._contact({ user: "walker" })).toEqual({ contact: { email: "", pendingEmail: "", emailReminders: true } });
     expect(await contacting.requestVerification({ user: "walker", email: " Walker@Example.com " })).toEqual({});

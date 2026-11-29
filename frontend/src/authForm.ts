@@ -1,11 +1,12 @@
 // Pure validation and error wording for the sign-in / registration form.
 // Mirrors the Authenticating concept's rules so most mistakes are caught before a request.
 
+import { isEmailAddress } from "./settings.ts";
 export const MIN_PASSWORD_LENGTH = 8;
 
 export type AuthMode = "sign-in" | "register";
-export type AuthField = "username" | "password" | "confirm";
-export type AuthFields = { username: string; password: string; confirm: string };
+export type AuthField = "username" | "password" | "confirm" | "email";
+export type AuthFields = { username: string; password: string; confirm: string; email?: string };
 export type FieldErrors = Partial<Record<AuthField, string>>;
 export type AuthFailure = { field?: AuthField; message: string };
 
@@ -16,6 +17,7 @@ export function validateAuthForm(mode: AuthMode, fields: AuthFields): FieldError
     if (!fields.password) errors.password = "Enter your password.";
     return errors;
   }
+  if (fields.email?.trim() && !isEmailAddress(fields.email)) errors.email = "Enter a valid email address, or leave it blank.";
   if (!fields.password.trim()) errors.password = "Enter a password.";
   else if (fields.password.length < MIN_PASSWORD_LENGTH) {
     errors.password = `Use at least ${MIN_PASSWORD_LENGTH} characters.`;

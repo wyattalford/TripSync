@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { api } from "./api.ts";
+import GroupMembersPanel from "./GroupMembersPanel.vue";
 import WeeklyCalendar from "./WeeklyCalendar.vue";
 import SharedCalendar from "./SharedCalendar.vue";
 import AuthPanel from "./AuthPanel.vue";
@@ -15,7 +16,7 @@ import { parseLocalOpeningTime, type CalendarSelection } from "./calendar.ts";
 type GroupSummary = { group: string; name: string; owner: string; membership: string; memberCount: number };
 type Opening = { opening: string; start: string; end: string; audiences: string[] };
 type Member = { user: string; username: string };
-type GatheringSummary = { gathering: string; organizer: string; context: string; version: string; number: number; purpose: string; activity: string; place: string; start: string; end: string; status: string; myResponse: string; invitees: string[]; accepted: string[]; pending: string[]; declined: string[]; withdrawn: string[]; attendees: string[] };
+type GatheringSummary = { gathering: string; organizer: string; context: string; version: string; number: number; purpose: string; activity: string; place: string; start: string; end: string; status: string; myResponse: string; invitees: string[]; accepted: string[]; pending: string[]; declined: string[]; withdrawn: string[]; attendees: string[]; reviewNeeded: boolean };
 function sectionFromLocation(): Section {
   return sectionForUrl(location.hash, location.pathname);
 }
@@ -44,6 +45,7 @@ function handleLocationChange() {
 const sessionNotice = ref("");
 const currentUsername = ref("");
 const currentUser = ref("");
+const verificationNotice = ref("");
 const groups = ref<GroupSummary[]>([]);
 const openings = ref<Opening[]>([]);
 const openingId = ref("");
@@ -67,6 +69,8 @@ const extraInvitees = ref<Record<string, string>>({});
 const rosters = ref<Record<string, Member[]>>({});
 const proposalGroup = ref("");
 const proposalInvitees = ref<string[]>([]);
+const proposalMembers = computed(() => (rosters.value[proposalGroup.value] ?? []).filter((member) => member.user !== currentUser.value));
+const allProposalMembersSelected = computed(() => proposalMembers.value.length > 0 && proposalMembers.value.every((member) => proposalInvitees.value.includes(member.user)));
 const proposalPurpose = ref("");
 const proposalActivity = ref("");
 const proposalPlace = ref("");
@@ -524,6 +528,7 @@ async function refreshGroups() {
 function clearAccount() {
   currentUsername.value = "";
   currentUser.value = "";
+  verificationNotice.value = "";
   groups.value = [];
   openings.value = [];
   resetOpeningForm();
@@ -544,10 +549,12 @@ function handleSessionEnded() {
   sessionNotice.value = "You were signed out. Sign in again to continue.";
 }
 
-async function handleSignedIn() {
+async function handleSignedIn(_mode?: string, notice = "") {
   sessionNotice.value = "";
   message.value = "";
+  verificationNotice.value = notice;
   await refreshAccount();
+  if (notice) navigate("settings");
 }
 
 async function refreshAccount() {
@@ -566,6 +573,11 @@ async function refreshAccount() {
     loading.value = false;
   }
   if (currentUser.value) await scrollToDestination();
+}
+
+async function handleEmailChanged() {
+  verificationNotice.value = "";
+  await refreshAccount();
 }
 
 async function createGroup() {
@@ -653,6 +665,13 @@ async function changeMembership(group: string, action: "leave" | "remove" | "clo
   finally { busy.value = false; }
 }
 
+async function refreshGroupDetails(group: string) {
+  try {
+    await refreshGroups();
+    if (groups.value.some((item) => item.group === group && item.membership === "MEMBER")) await loadRoster(group);
+  } catch { showMessage("Could not refresh the group. Try reloading this page.", "error"); }
+}
+
 async function signOut() {
   busy.value = true;
   try {
@@ -709,7 +728,8 @@ onUnmounted(() => {
       <p v-if="loading">Checking your account…</p>
       <section v-else-if="currentUsername" class="signed-in">
         <div v-if="activeSection !== 'settings'" class="account-heading"><h2>Welcome, {{ currentUsername }}</h2></div>
-        <SettingsPanel v-if="activeSection === 'settings'" id="section-settings" :username="currentUsername" />
+        <p v-if="activeSection === 'settings' && verificationNotice" role="status">{{ verificationNotice }}</p>
+        <SettingsPanel v-if="activeSection === 'settings'" id="section-settings" :username="currentUsername" @email-changed="handleEmailChanged" />
         <NoticesPanel
           v-show="activeSection === 'notices'" id="section-notices" :notices="notices" :groups="groups" :gatherings="gatherings"
           :busy="busy" @open="openNotice" @mark-all-read="markAllNoticesRead"
@@ -721,6 +741,7 @@ onUnmounted(() => {
             <ul v-else class="group-list">
               <li v-for="group in groups" :id="`destination-${group.group}`" :key="group.group" class="group-card">
                 <div class="group-heading"><strong>{{ group.name }}</strong><span>{{ group.membership === "PENDING" ? "Invitation pending" : `${group.memberCount} member${group.memberCount === 1 ? '' : 's'}` }}</span></div>
+                <GroupMembersPanel v-if="group.membership === 'MEMBER'" :key="`${currentUser}-${group.group}`" :group="group.group" :name="group.name" :owner="group.owner" :current-user="currentUser" :busy="busy" @changed="refreshGroupDetails(group.group)" />
                 <div v-if="group.membership === 'PENDING'" class="button-row">
                   <button type="button" :disabled="busy" @click="respondToInvite(group.group, 'accept')">Accept invitation</button>
                   <button type="button" class="secondary" :disabled="busy" @click="respondToInvite(group.group, 'decline')">Decline</button>
@@ -825,6 +846,11 @@ onUnmounted(() => {
                 <legend>Invite people</legend>
                 <p v-if="proposalOverlap" class="field-hint">{{ proposalOverlap }} Each invitee still chooses whether to accept.</p>
                 <p v-if="proposalGroup && (rosters[proposalGroup] ?? []).filter((member) => member.user !== currentUser).length === 0">This group needs another member before you can propose.</p>
+                <div v-if="proposalMembers.length" class="select-all-divider">
+                  <label class="check-row select-all-row">
+                    <input type="checkbox" :checked="allProposalMembersSelected" :indeterminate="proposalInvitees.length > 0 && !allProposalMembersSelected" :disabled="busy" @change="proposalInvitees = ($event.target as HTMLInputElement).checked ? proposalMembers.map((member) => member.user) : []" />Select all current members
+                  </label>
+                </div>
                 <label v-for="member in (rosters[proposalGroup] ?? []).filter((item) => item.user !== currentUser)" :key="member.user" class="check-row">
                   <input v-model="proposalInvitees" type="checkbox" :value="member.user" :disabled="busy" />{{ member.username }}
                 </label>
@@ -848,6 +874,7 @@ onUnmounted(() => {
                 <p>{{ gathering.purpose }} · {{ gathering.place }}</p>
                 <p>{{ localTime(gathering.start) }} – {{ localTime(gathering.end) }}</p>
                 <p>Your response: {{ gathering.myResponse.toLowerCase() }}</p>
+                <p v-if="gathering.reviewNeeded" class="availability-warning"><strong>Outside your current openings.</strong> You are still committed to this gathering. You can keep the plan, update your free time, or {{ gathering.organizer === currentUser ? 'edit or cancel the gathering' : 'withdraw' }}.</p>
                 <p>Accepted: {{ gathering.accepted.map((member) => memberName(gathering.context, member)).join(', ') }}</p>
                 <p>Pending: {{ gathering.pending.length }} · Declined: {{ gathering.declined.length }}</p>
                 <p v-if="gathering.status === 'CANCELLED'">This gathering was cancelled. Responses and earlier versions remain on record.</p>
@@ -907,3 +934,7 @@ onUnmounted(() => {
     </main>
   </div>
 </template>
+
+<style scoped>
+.availability-warning { padding: .75rem; border-left: .25rem solid #b88625; border-radius: .25rem; background: #fff4d8; color: #594512; }
+</style>

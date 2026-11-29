@@ -4,6 +4,16 @@ Every request is authenticated. Only an active group member may propose to disti
 
 The endpoints are [propose](reaction:OpenTime.Gatherings.Propose), [invite](reaction:OpenTime.Gatherings.Invite), [edit](reaction:OpenTime.Gatherings.Edit), [accept](reaction:OpenTime.Gatherings.Accept), [decline](reaction:OpenTime.Gatherings.Decline), [confirm](reaction:OpenTime.Gatherings.Confirm), [withdraw](reaction:OpenTime.Gatherings.Withdraw), [cancel](reaction:OpenTime.Gatherings.Cancel), [list](reaction:OpenTime.Gatherings.List), and [get](reaction:OpenTime.Gatherings.Get).
 
+Both list and detail responses compute the requester's personal `reviewNeeded` flag using their own openings. It is true only for a future confirmed gathering they attend whose full interval is not covered by the union of their openings, including private and adjacent openings. No other person's openings or review flags are returned. This hint never changes attendance.
+
+```computations
+gatheringReviewNeeded(start: DateTime, end: DateTime, status: String, attendees: Attendees, openings: OwnedOpenings, user: User, now: DateTime) : Flag
+  Answers whether a future confirmed commitment is outside the requester's own openings.
+
+reviewedGatherings(gatherings: GatheringSummaries, openings: OwnedOpenings, user: User, now: DateTime) : ReviewedGatherings
+  Adds the requester's reviewNeeded flag to each authorized gathering summary.
+```
+
 ```endpoints
 OpenTime.Gatherings.Propose at /gatherings/propose
 OpenTime.Gatherings.Invite at /gatherings/invite

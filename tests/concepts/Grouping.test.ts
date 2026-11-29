@@ -24,6 +24,22 @@ describe("Grouping", () => {
   beforeEach(async () => { await reset(); grouping = new GroupingConcept(db); });
   afterAll(async () => { await reset(); await client.close(); });
 
+  test("only the owner can rename an active group without changing its identity or memberships", async () => {
+    const { group } = await create();
+    await invite(group);
+    const before = await grouping._getGroup({ group });
+    const link = await grouping._joinUrl({ group });
+    await expect(grouping.rename({ user: "bob", group, name: "Hijacked" })).rejects.toBeInstanceOf(GroupForbidden);
+    await expect(grouping.rename({ user: "alice", group, name: "  " })).rejects.toBeInstanceOf(InvalidGroup);
+    await grouping.rename({ user: "alice", group, name: "  Movie crew  " });
+    expect(await grouping._getGroup({ group })).toEqual([{ ...before[0], name: "Movie crew" }]);
+    expect(await grouping._joinUrl({ group })).toEqual(link);
+    expect(await grouping._membership({ user: "bob", group })).toEqual([{ status: "PENDING" }]);
+    await grouping.rename({ user: "alice", group, name: "Movie crew" });
+    await grouping.close({ user: "alice", group });
+    await expect(grouping.rename({ user: "alice", group, name: "Closed" })).rejects.toBeInstanceOf(GroupForbidden);
+  });
+
   test("principle: a named invitation grants access only after acceptance and leaving revokes it", async () => {
     const { group } = await create("  Friends  ");
     expect(await grouping._getGroup({ group })).toEqual([

@@ -27,6 +27,8 @@ type EmailDocument = {
   html: string;
   createdAt: Date;
   sentAt?: Date;
+  cancelledAt?: Date;
+  kind?: "VERIFICATION" | "NOTIFICATION";
   attempts: number;
   nextAttemptAt: Date;
 };
@@ -57,7 +59,7 @@ async function readContact(contacts: Collection<ContactDocument>, user: string):
   return (await contacts.findOne({ _id: user })) ?? { _id: user, codeAttempts: 0, emailReminders: true };
 }
 
-type Queued = { user: string; sourceKey: string; to: string; subject: string; text: string; html: string };
+type Queued = { user: string; sourceKey: string; to: string; subject: string; text: string; html: string; kind?: "VERIFICATION" | "NOTIFICATION" };
 
 /** Queues an email once per user and source key. */
 async function queueEmail(emails: Collection<EmailDocument>, now: Date, item: Queued) {
@@ -65,7 +67,7 @@ async function queueEmail(emails: Collection<EmailDocument>, now: Date, item: Qu
   try {
     await emails.updateOne(
       { user: item.user, sourceKey: item.sourceKey },
-      { $setOnInsert: { _id: crypto.randomUUID(), ...item, createdAt: now, attempts: 0, nextAttemptAt: now } },
+      { $setOnInsert: { _id: crypto.randomUUID(), ...item, kind: item.kind ?? "NOTIFICATION", createdAt: now, attempts: 0, nextAttemptAt: now } },
       { upsert: true },
     );
   } catch (error) {
@@ -106,7 +108,7 @@ export class ContactingConcept {
     });
     if (!changed.matchedCount && !changed.upsertedCount) throw new CodeCooldown("Wait a minute before requesting another code.");
     await queueEmail(this.emails, now, {
-      user, sourceKey: `verify:${now.getTime()}`, to: email, subject: `Your OpenTime code: ${code}`,
+      user, sourceKey: `verify:${now.getTime()}`, kind: "VERIFICATION", to: email, subject: `Your OpenTime code: ${code}`,
       text: `Your OpenTime verification code is ${code}. It expires in 15 minutes. If you did not request it, you can ignore this email.`,
       html: emailLayout({ heading: `Your code is ${code}`, lines: ["Enter this code in OpenTime settings to confirm your email address.", "It expires in 15 minutes. If you did not request it, you can ignore this email."] }),
     });
@@ -134,11 +136,19 @@ export class ContactingConcept {
 
   async removeEmail({ user }: { user: string }) {
     await this.contacts.updateOne({ _id: user }, { $unset: { email: "", pendingEmail: "", codeVerifier: "", codeExpiresAt: "" }, $set: { codeAttempts: 0 } });
+    await this.emails.updateMany({ user, sentAt: { $exists: false } }, { $set: { cancelledAt: this.clock() } });
     return {};
   }
 
   async setEmailReminders({ user, enabled }: { user: string; enabled: boolean }) {
     await this.contacts.updateOne({ _id: user }, { $set: { emailReminders: enabled }, $setOnInsert: { codeAttempts: 0 } }, { upsert: true });
+    if (!enabled) {
+      // Retain verification codes even when reminders are off. The second branch
+      // recognizes emails queued by the earlier deployment before kind was stored.
+      await this.emails.updateMany({ user, sentAt: { $exists: false }, $or: [
+        { kind: "NOTIFICATION" }, { kind: { $exists: false }, sourceKey: { $not: /^verify:/ } },
+      ] }, { $set: { cancelledAt: this.clock() } });
+    }
     return {};
   }
 
@@ -169,7 +179,7 @@ export class ContactingConcept {
   }
 
   async _pendingEmails({ now }: { now: Date }) {
-    const found = await this.emails.find({ sentAt: { $exists: false }, attempts: { $lt: MAX_SEND_ATTEMPTS }, nextAttemptAt: { $lte: now } })
+    const found = await this.emails.find({ sentAt: { $exists: false }, cancelledAt: { $exists: false }, attempts: { $lt: MAX_SEND_ATTEMPTS }, nextAttemptAt: { $lte: now } })
       .sort({ createdAt: 1 }).limit(25).toArray();
     return { emails: found.map((item) => ({ email: item._id, to: item.to, subject: item.subject, text: item.text, html: item.html })) };
   }

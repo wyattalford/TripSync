@@ -29,6 +29,8 @@ Our design responds to the following concerns from the [ethical analysis](proble
 
 ## Unclear Issues
 
+Beta adds searchable group rosters, owner-selected member removal, owner-only group renaming, and selection of all current group members for a proposal. Selecting invitees still requires their explicit acceptance. A private "Outside your current openings" hint helps each confirmed attendee notice a mismatch between their openings and a future commitment without changing attendance or exposing their schedule to anyone else.
+
 - **Overlaps for selected members:** Members can search for a time with specific current group members. The requester is always included and must pick at least one other person. Results contain common intervals only. In a two-person search someone can infer the other person’s availability within their own shared time. The opening editor explains this before sharing. We still need to observe whether people understand that disclosure and find the search useful.
 
 - **Notification volume:** Larger groups may generate too many notices. Testing should establish which changes people need to see and whether notification preferences or batching would help. Beta lets people choose their reminder time and turn email reminders off; other notices stay in the app.

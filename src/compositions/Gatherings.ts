@@ -1,9 +1,9 @@
 import { endpoint, receive, respond } from "@mit-sdg/sync-engine/boundary";
-import { where } from "@mit-sdg/sync-engine/language";
-import { concepts } from "../concepts.ts";
+import { compute, now, where } from "@mit-sdg/sync-engine/language";
+import { concepts, computations } from "../concepts.ts";
 import { validateGatheringRequest } from "../gatheringValidation.ts";
 
-const { Authenticating, Grouping, Gathering } = concepts;
+const { Authenticating, Grouping, Gathering, AvailabilitySharing } = concepts;
 const options = { validators: { input: validateGatheringRequest } };
 
 const Propose = endpoint(
@@ -92,22 +92,30 @@ const Confirm = endpoint(
 
 const List = endpoint(
   "/gatherings/list",
-  ({ session, user, gatherings }) => receive({ session })
+  ({ session, user, gatherings, openings, instant, reviewed }) => receive({ session })
     .then(Authenticating.authenticate({ session }).responds({ user }))
-    .then(where(Gathering._listFor({ user }).is({ gatherings })).then(respond({ gatherings }))),
+    .then(where(
+      Gathering._listFor({ user }).is({ gatherings }),
+      AvailabilitySharing._ownedSnapshot({ user }).is({ openings }),
+      now(instant),
+      compute(computations.reviewedGatherings, { gatherings, openings, user, now: instant }, reviewed),
+    ).then(respond({ gatherings: reviewed }))),
   { ...options, input: { required: ["session"] } },
 );
 
 const Get = endpoint(
   "/gatherings/get",
-  ({ session, gathering, user, organizer, context, version, purpose, activity, place, start, end, status, invitees, accepted, attendees }) =>
+  ({ session, gathering, user, organizer, context, version, purpose, activity, place, start, end, status, invitees, accepted, attendees, openings, instant, reviewNeeded }) =>
     receive({ session, gathering })
       .then(Authenticating.authenticate({ session }).responds({ user }))
       .then(
         where(
           Gathering._visibleTo({ user, gathering }).is({ allowed: true }),
           Gathering._get({ gathering }).is({ organizer, context, version, purpose, activity, place, start, end, status, invitees, accepted, attendees }),
-        ).then(respond({ gathering, organizer, context, version, purpose, activity, place, start, end, status, invitees, accepted, attendees })).named("participant"),
+          AvailabilitySharing._ownedSnapshot({ user }).is({ openings }),
+          now(instant),
+          compute(computations.gatheringReviewNeeded, { start, end, status, attendees, openings, user, now: instant }, reviewNeeded),
+        ).then(respond({ gathering, organizer, context, version, purpose, activity, place, start, end, status, invitees, accepted, attendees, reviewNeeded })).named("participant"),
         where(Gathering._visibleTo({ user, gathering }).is({ allowed: false }))
           .then(respond({ error: "GATHERING_FORBIDDEN" })).named("outsider"),
       ),

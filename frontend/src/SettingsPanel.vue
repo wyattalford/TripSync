@@ -8,6 +8,7 @@ import {
 
 // Account settings: reminder time and a verified email address for reminders.
 defineProps<{ username: string }>();
+const emit = defineEmits<{ "email-changed": [] }>();
 
 const loading = ref(true);
 const loadError = ref("");
@@ -125,6 +126,8 @@ async function confirmCode() {
     changingEmail.value = false;
     emailInput.value = "";
     codeInput.value = "";
+    emailMessage.value = "Email confirmed.";
+    emit("email-changed");
   } catch {
     emailError.value = settingsError("verify", "NETWORK_ERROR");
   } finally {
@@ -158,6 +161,7 @@ async function removeEmail() {
     email.value = "";
     pendingEmail.value = "";
     changingEmail.value = false;
+    emit("email-changed");
   } catch {
     emailError.value = settingsError("email", "NETWORK_ERROR");
   } finally {
@@ -242,7 +246,7 @@ onUnmounted(() => { if (ticker) clearInterval(ticker); });
 
         <!-- No address yet, or changing it -->
         <form v-if="emailState === 'none'" class="stack" novalidate @submit.prevent="sendCode()">
-          <p class="muted">Add an email to get reminders there too.</p>
+          <p class="muted">Email is optional. Add an address and confirm the code to receive reminders there. In-app notifications still work without email.</p>
           <label for="settings-email">Email address</label>
           <input id="settings-email" v-model="emailInput" type="email" autocomplete="email" inputmode="email" :disabled="emailBusy" />
           <div class="row">
@@ -253,7 +257,7 @@ onUnmounted(() => { if (ticker) clearInterval(ticker); });
 
         <!-- Code sent, waiting for confirmation -->
         <form v-else-if="emailState === 'pending'" class="stack" novalidate @submit.prevent="confirmCode">
-          <p class="muted">Enter the code we sent to <strong>{{ pendingEmail }}</strong>. It expires in 15 minutes.</p>
+          <p class="muted">Check <strong>{{ pendingEmail }}</strong> for your code, including the spam folder. The code expires in 15 minutes. Delivery may take a moment.</p>
           <label for="settings-code">6-digit code</label>
           <input id="settings-code" v-model="codeInput" class="code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" :disabled="emailBusy" />
           <div class="row">
@@ -271,15 +275,15 @@ onUnmounted(() => { if (ticker) clearInterval(ticker); });
             <span class="address">{{ email }}</span>
             <span class="tag"><span aria-hidden="true">✓</span> Verified</span>
           </div>
-          <label class="switch">
-            <input type="checkbox" :checked="emailReminders" :disabled="emailBusy" @change="toggleEmailReminders" />
-            <span>Email me reminders</span>
-          </label>
           <div class="row">
             <button type="button" class="secondary" :disabled="emailBusy" @click="startChange">Change email</button>
             <button type="button" class="link-button danger" :disabled="emailBusy" @click="removeEmail">Remove email</button>
           </div>
         </div>
+        <label v-if="email || pendingEmail" class="switch">
+          <input type="checkbox" :checked="emailReminders" :disabled="emailBusy" @change="toggleEmailReminders" />
+          <span>{{ email ? 'Email me gathering reminders' : 'Email me gathering reminders after confirmation' }}</span>
+        </label>
       </section>
     </template>
   </section>
