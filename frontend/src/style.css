@@ -111,6 +111,7 @@ button.secondary:hover { background: #cce3da; }
 .calendar-slot:focus-visible { z-index: 2; outline-offset: -3px; }
 .calendar-opening { position: absolute; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: .1rem; min-width: 0; margin: 0; padding: .2rem .3rem; overflow: hidden; border: 2px solid #16564b; border-radius: .2rem; background: #e8f3ee; color: #16564b; font-size: .68rem; font-weight: 700; text-align: left; }
 .calendar-opening.shared { background: #b6dfcf; }
+.calendar-opening-audience { max-width: 100%; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .calendar-opening.ended { background: #e6ebe8; }
 .calendar-opening:hover { background: #9dcfba; }
 .calendar-opening:focus-visible { z-index: 2; outline-offset: -3px; }
