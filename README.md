@@ -65,6 +65,8 @@ People add and verify their address under **Settings** (gear icon). Delivery fai
 
 ### Beta completion work
 
+[Watch the narrated Beta user journey](https://drive.google.com/file/d/1QykulAX4Rn33zOQ8muzshFdjY7_S1veM/view?usp=sharing)
+
 The Beta adds searchable member lists under **Members and group details**, owner-selected member removal, owner-only group renaming, and **Select all current members** when proposing a gathering. Renaming preserves the group ID and join link. Removing multiple members uses individual authorized requests and reports partial progress if one fails. Existing username removal remains available to revoke pending invitations.
 
 Confirmed attendees also see a private **Outside your current openings** hint when a future gathering is not fully covered by their own openings. Private openings and adjacent intervals count as coverage. The hint does not change attendance; each person can keep their commitment, update free time, or explicitly withdraw (organizers can edit or cancel).
@@ -79,7 +81,7 @@ The public Beta at [opentime.mit-sdg.dev](https://opentime.mit-sdg.dev/) was tes
 
 Production Brevo settings are configured. A live browser check and inbox confirmation verified delivery of a verification code, successful address confirmation, and a real gathering reminder. Turning email off persisted after reload and preserved in-app reminders; the tester confirmed the reminder arrived with email on and the off case behaved correctly. Email reminders were restored to on, both reminder test gatherings were canceled, and their test group was closed. No credentials or verification codes belong in the repository.
 
-Before F5 (December 2, 11:59 p.m. ET): complete a public browser walkthrough and phone-width check, review the single-process Gathering deployment constraint, and record a narrated Beta demonstration. Link the Beta recording here; the Alpha recording below describes the earlier version. Submit the exact deployed commit URL, public app URL, and Beta recording link in Commons. If code changes before submission, redeploy and repeat the affected live checks. Schedule F6 participants while finishing the release.
+Before F5 (December 2, 11:59 p.m. ET): complete a public browser walkthrough and phone-width check, and review the single-process Gathering deployment constraint. The [narrated Beta recording](https://drive.google.com/file/d/1QykulAX4Rn33zOQ8muzshFdjY7_S1veM/view?usp=sharing) is linked above; the Alpha recording below describes the earlier version. Submit the exact deployed commit URL, public app URL, and Beta recording link in Commons. If code changes before submission, redeploy and repeat the affected live checks. Schedule F6 participants while finishing the release.
 
 ### Alpha validation and release
 
