@@ -2,7 +2,7 @@
 import { computed, ref } from "vue";
 import { addDays, dayOpeningBlocks, isToday, selectedIntervals, startOfWeek, type CalendarOpening, type CalendarSelection } from "./calendar.ts";
 
-const props = defineProps<{ openings: CalendarOpening[]; busy: boolean }>();
+const props = defineProps<{ openings: CalendarOpening[]; groups: { group: string; name: string }[]; busy: boolean }>();
 const emit = defineEmits<{
   select: [intervals: CalendarSelection[]];
   edit: [opening: CalendarOpening];
@@ -14,6 +14,7 @@ const days = computed(() => Array.from({ length: 7 }, (_, index) => addDays(week
 const slots = Array.from({ length: 48 }, (_, slot) => slot);
 const blocks = computed(() => days.value.map((day) => dayOpeningBlocks(props.openings, day)));
 const weekLabel = computed(() => `${days.value[0]!.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} – ${days.value[6]!.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`);
+const groupNames = computed(() => new Map(props.groups.map((group) => [group.group, group.name])));
 const drag = ref<{ pointer: number; day: number; slot: number; endDay: number; endSlot: number } | null>(null);
 
 function selected(day: number, slot: number): boolean {
@@ -55,9 +56,19 @@ function slotTime(slot: number): string {
   return new Date(2000, 0, 1, 0, slot * 30).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 }
 
+function sharingNames(opening: CalendarOpening): string[] {
+  if (!opening.audiences.length) return ["Private"];
+  const names = opening.audiences.map((id) => groupNames.value.get(id)).filter((name): name is string => !!name);
+  return names.length ? names : ["Shared"];
+}
+
+function sharingState(opening: CalendarOpening): string {
+  return sharingNames(opening).join(", ");
+}
+
 function openingLabel(opening: CalendarOpening): string {
   const options: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" };
-  const state = opening.audiences.length ? "Shared" : "Private";
+  const state = opening.audiences.length ? `Shared with ${sharingState(opening)}` : "Private";
   return `${state} opening: ${new Date(opening.start).toLocaleString(undefined, options)} to ${new Date(opening.end).toLocaleString(undefined, options)}`;
 }
 
@@ -100,7 +111,7 @@ function openingTime(opening: CalendarOpening): string {
             <div v-for="slot in slots" :key="slot" class="calendar-cell" :class="{ selecting: selected(dayIndex, slot), half: slot % 2 }">
               <button type="button" class="calendar-slot" :disabled="busy" :aria-label="`Select ${day.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })} at ${slotTime(slot)}`" @pointerdown="startDrag($event, dayIndex, slot)" @click="$event.detail === 0 && choose(dayIndex, dayIndex, slot, slot)"></button>
             </div>
-            <button v-for="block in blocks[dayIndex]" :key="block.opening.opening" type="button" class="calendar-opening" :class="{ shared: block.opening.audiences.length > 0, ended: new Date(block.opening.end) <= new Date() }" :style="{ top: `${block.startMinute / 1440 * 100}%`, height: `${(block.endMinute - block.startMinute) / 1440 * 100}%`, left: `${block.lane / block.lanes * 100}%`, width: `${100 / block.lanes}%` }" :disabled="busy" :aria-label="openingLabel(block.opening)" :title="openingLabel(block.opening)" @click="emit('edit', block.opening)"><span>{{ openingTime(block.opening) }}</span><span>{{ block.opening.audiences.length ? "Shared" : "Private" }}</span></button>
+            <button v-for="block in blocks[dayIndex]" :key="block.opening.opening" type="button" class="calendar-opening" :class="{ shared: block.opening.audiences.length > 0, ended: new Date(block.opening.end) <= new Date() }" :style="{ top: `${block.startMinute / 1440 * 100}%`, height: `${(block.endMinute - block.startMinute) / 1440 * 100}%`, left: `${block.lane / block.lanes * 100}%`, width: `${100 / block.lanes}%` }" :disabled="busy" :aria-label="openingLabel(block.opening)" :title="openingLabel(block.opening)" @click="emit('edit', block.opening)"><span>{{ openingTime(block.opening) }}</span><span v-for="(name, index) in sharingNames(block.opening)" :key="index" class="calendar-opening-audience">{{ name }}</span></button>
           </div>
         </div>
       </div>

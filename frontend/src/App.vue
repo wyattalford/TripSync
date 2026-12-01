@@ -790,7 +790,7 @@ onUnmounted(() => {
         </div>
         <div v-show="activeSection === 'openings'" class="opening-layout" id="section-openings">
           <p v-if="message && !openingEditorOpen" class="notice" :class="messageKind" role="status">{{ message }}</p>
-          <WeeklyCalendar :openings="openings" :busy="busy" @select="selectOpenings" @edit="editOpening" @error="showMessage($event, 'error')" />
+          <WeeklyCalendar :openings="openings" :groups="groups" :busy="busy" @select="selectOpenings" @edit="editOpening" @error="showMessage($event, 'error')" />
           <button type="button" class="secondary manual-opening" :disabled="busy" @click="addOpeningManually">Add an opening with exact times</button>
           <section v-if="openingEditorOpen" class="status-panel opening-editor" id="opening-form">
             <h3>{{ openingId ? "Opening details" : "Review your openings" }}</h3>
