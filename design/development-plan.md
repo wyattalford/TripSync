@@ -144,6 +144,6 @@ Remaining release steps:
 
 1. Complete a public browser walkthrough of the combined Beta, including member management, calendar-to-proposal handoff, the core journey, notice navigation, and phone-width layouts. The API checks above and local browser checks do not establish every deployed UI interaction.
 2. Confirm the single-process Gathering deployment constraint and document the TA decision about cross-instance conflicts. MongoDB transactions remain unavailable; Beta retains the existing conflict strategy.
-3. Record and link the narrated Beta demonstration in the README. Submit its link, the public URL, and full deployed commit URL in Commons before the F5 deadline. If implementation changes before submission, deploy that commit and repeat the affected checks.
+3. The [narrated Beta demonstration](https://drive.google.com/file/d/1QykulAX4Rn33zOQ8muzshFdjY7_S1veM/view?usp=sharing) is recorded and linked in the README. Submit its link, the public URL, and full deployed commit URL in Commons before the F5 deadline. If implementation changes before submission, deploy that commit and repeat the affected checks.
 
 Before F7: schedule and run F6 sessions with real friend groups December 3–7, record findings and limitations, prioritize the observed usability problems, update designs after fixes, and rehearse the December 9 demo. Longer sessions, additional notices, wording improvements, and push delivery require prioritization from evidence rather than being assumed Beta commitments.
