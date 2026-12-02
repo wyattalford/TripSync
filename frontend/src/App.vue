@@ -630,7 +630,9 @@ async function joinGroup() {
   busy.value = true;
   try {
     const result = await api.groups.join({ url });
-    if ("error" in result) return showMessage(groupError(result.error), "error");
+    if ("error" in result) return showMessage(result.error === "FORBIDDEN"
+      ? "Unable to join this group. If you were removed, ask the owner to invite you again by username."
+      : groupError(result.error), "error");
     joinInput.value = "";
     if (location.pathname.startsWith("/join/")) history.replaceState({}, "", `/${location.hash}`);
     await refreshGroups();
