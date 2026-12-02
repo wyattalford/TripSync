@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { availabilityCalendar } from "../../src/overlap.ts";
-import { selectedOverlapCalendar, sharedDaySegments, sharedDetails } from "../../frontend/src/sharedCalendar.ts";
+import { selectedOverlapCalendar, sharedDaySegments, sharedDetails, sharedHighlight } from "../../frontend/src/sharedCalendar.ts";
 
 describe("shared calendar filters", () => {
   const day = new Date(2035, 0, 1);
@@ -80,5 +80,19 @@ describe("shared calendar filters", () => {
     expect(sharedDetails(data, empty)).toMatchObject({ count: 0 });
     const past = segments.find((item) => item.start === Date.parse(at(0)))!;
     expect(sharedDetails(data, past)).toMatchObject({ count: null, muted: true });
+  });
+
+  test("highlights the details interval across midnight and filter boundaries, but not empty or muted segments", () => {
+    const start = new Date(2035, 0, 1, 23).toISOString();
+    const end = new Date(2035, 0, 2, 4).toISOString();
+    const interval = { start, end, availableCount: 2 };
+    const data = { total: 2, timeline: [interval, { start: end, end: new Date(2035, 0, 2, 5).toISOString(), availableCount: 0 }], windows: [interval] };
+    const filter = { ...options, from: Date.parse(new Date(2035, 0, 2, 1).toISOString()), duration: null };
+    const firstDay = sharedDaySegments(data, day, filter);
+    const secondDay = sharedDaySegments(data, new Date(2035, 0, 2), filter);
+    const visible = secondDay.find((item) => item.start === filter.from)!;
+    expect(sharedHighlight(data, visible)).toEqual({ start: Date.parse(start), end: Date.parse(end) });
+    expect(sharedHighlight(data, firstDay.find((item) => item.start === Date.parse(start))!)).toBeNull();
+    expect(sharedHighlight(data, secondDay.find((item) => item.start === Date.parse(end))!)).toBeNull();
   });
 });
