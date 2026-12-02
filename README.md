@@ -9,7 +9,7 @@ OpenTime helps friends find shared free time and turn it into confirmed plans, w
 - **App:** [opentime.mit-sdg.dev](https://opentime.mit-sdg.dev/)
 - **Video:** [Narrated Beta walkthrough](https://drive.google.com/file/d/1QykulAX4Rn33zOQ8muzshFdjY7_S1veM/view?usp=sharing)
 - **Progress and validation:** [Development plan](design/development-plan.md#11-november-29-beta-completion-and-release-plan)
-- **Deployed Beta commit:** [`e64763d`](https://github.com/wyattalford/TripSync/commit/e64763d2184378ba54a0e33e2ccf49d644e0fe3c) (December 1).
+- **Deployed Beta commit:** [`ca0a5ea`](https://github.com/wyattalford/TripSync/commit/ca0a5ea811b0e55d957003da49088e5f8fa8ab9a) (December 1).
 
 **Beta complete (December 1):** the latest release is deployed, the narrated video is reviewed and accessible, mobile phone testing is complete, and the F5 submission is complete. **Only representative user testing remains**, for F6 on December 7. This completion status reflects the team update from Wyatt.
 
@@ -51,7 +51,7 @@ Start MongoDB with `bun run db:up` and keep the local `.env` configuration. Run 
 
 Tests reset only guarded `opentime_*_test` databases. After changing API contracts, run `bun run generate` before checking. `bun run preview` builds and serves the app and API together on port 3000.
 
-**Evidence:** on November 29, 216 tests, design/artifact/type checks, and the build passed. Live API checks covered the complete four-person core journey, privacy, stale requests, commitment masking, availability warnings, group controls, and reminders. Local browser checks covered member controls, invite-all, warnings, and roster/proposal layouts at 390 pixels. Live browser and inbox checks confirmed email verification, actual reminder delivery, and email-off behavior. On December 1, the current code also passed checks, the production build, and all 48 frontend tests. Wyatt also confirmed that the public browser walkthrough and mobile phone testing are complete. The reviewed Beta walkthrough is linked above; the development plan records the remaining representative user testing.
+**Evidence:** on November 29, 216 tests, design/artifact/type checks, and the build passed. Live API checks covered the complete four-person core journey, privacy, stale requests, commitment masking, availability warnings, group controls, and reminders. Local browser checks covered member controls, invite-all, warnings, and roster/proposal layouts at 390 pixels. Live browser and inbox checks confirmed email verification, actual reminder delivery, and email-off behavior. On December 1, the current code also passed checks, the production build, and all 48 frontend tests. Wyatt also confirmed that the public browser walkthrough and mobile phone testing are complete. A fresh live retest on December 1 passed the core journey using browser organizer actions and API-controlled invitee responses, notice/join/deep links, calendar-to-proposal handoff, and two reminder notifications with inbox receipt confirmed by Wyatt. All 300 relative documentation links resolved and all 18 external URLs returned successfully. The reviewed Beta walkthrough is linked above; representative user testing remains.
 
 ## Deployment and email
 
