@@ -127,4 +127,5 @@ label { display: block; margin-top: .75rem; }
 .member-choice { display: flex; align-items: center; gap: .65rem; margin: 0; cursor: pointer; }
 .member-choice input { width: 1.25rem; height: 1.25rem; flex: none; margin: 0; }
 .error { color: #82382f; }
+.secondary { margin-right: 5px;}
 </style>

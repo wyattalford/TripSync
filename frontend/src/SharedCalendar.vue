@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, watch } from "vue";
 import { api } from "./api.ts";
 import { addDays, isToday, parseLocalOpeningTime, selectedIntervals, startOfWeek } from "./calendar.ts";
-import { selectedOverlapCalendar, sharedDaySegments, sharedDetails, type CalendarData, type CountInterval, type SharedSegment } from "./sharedCalendar.ts";
+import { selectedOverlapCalendar, sharedDaySegments, sharedDetails, sharedHighlight, type CalendarData, type CountInterval, type SharedSegment } from "./sharedCalendar.ts";
 
 const props = defineProps<{ groups: { group: string; name: string; membership: string }[]; currentUser: string; busy: boolean; active: boolean }>();
 const emit = defineEmits<{ propose: [group: string, interval: CountInterval, invitees: string[]] }>();
@@ -21,6 +21,7 @@ const data = ref<CalendarData | null>(null);
 const loading = ref(false);
 const loadError = ref("");
 const selected = ref<ReturnType<typeof sharedDetails> | null>(null);
+const highlighted = ref<ReturnType<typeof sharedHighlight>>(null);
 const detailsDialog = ref<HTMLDialogElement | null>(null);
 const days = computed(() => Array.from({ length: 7 }, (_, index) => addDays(week.value, index)));
 const slots = Array.from({ length: 48 }, (_, index) => index);
@@ -81,6 +82,7 @@ watch([group, scope, () => props.active], loadMembers, { immediate: true });
 watch([group, week, minutes, scope, invitees, selectedReady, () => props.active], async () => {
   const id = ++request;
   data.value = null;
+  highlighted.value = null;
   clearSelection();
   loadError.value = "";
   loading.value = false;
@@ -120,7 +122,7 @@ watch([group, week, minutes, scope, invitees, selectedReady, () => props.active]
   }
 }, { immediate: true });
 
-watch([from, to, everyone], clearSelection);
+watch([from, to, everyone], () => { highlighted.value = null; clearSelection(); });
 watch(() => props.groups, (groups) => {
   if (group.value && !groups.some((item) => item.group === group.value && item.membership === "MEMBER")) group.value = "";
 });
@@ -232,7 +234,7 @@ function segmentStyle(segment: SharedSegment) {
               <div class="calendar-times"><div v-for="slot in slots" :key="slot" class="calendar-time" :class="{ half: slot % 2 }">{{ slotTime(slot) }}</div></div>
               <div v-for="(day, index) in days" :key="day.toISOString()" class="calendar-column shared-calendar-column" :class="{ today: isToday(day) }">
                 <div v-for="slot in slots" :key="slot" class="calendar-cell" :class="{ half: slot % 2, 'transition-slot': transitionSlots[index]?.[slot] }" :title="transitionSlots[index]?.[slot] ? 'Ambiguous or nonexistent local time' : undefined"></div>
-                <button v-for="segment in segments[index]" :key="segment.start" type="button" class="shared-segment" :style="segmentStyle(segment)" :aria-label="label(segment)" :disabled="segment.muted" @click="selectSegment(segment)"></button>
+                <button v-for="segment in segments[index]" :key="segment.start" type="button" class="shared-segment" :class="{ highlighted: highlighted && segment.count > 0 && segment.start < highlighted.end && segment.end > highlighted.start }" :style="segmentStyle(segment)" :aria-label="label(segment)" :disabled="segment.muted" @mouseenter="highlighted = data ? sharedHighlight(data, segment) : null" @mouseleave="highlighted = null" @click="selectSegment(segment)"></button>
               </div>
             </div>
           </div>

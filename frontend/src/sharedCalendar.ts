@@ -24,6 +24,12 @@ export function sharedDetails(data: CalendarData, segment: SharedSegment) {
   };
 }
 
+export function sharedHighlight(data: CalendarData, segment: SharedSegment): { start: number; end: number } | null {
+  if (segment.muted || segment.count === 0) return null;
+  const { start, end } = sharedDetails(data, segment);
+  return { start, end };
+}
+
 export function sharedDaySegments(data: CalendarData, day: Date, options: {
   from: number; to: number; duration: number | null; everyone: boolean;
 }): SharedSegment[] {
