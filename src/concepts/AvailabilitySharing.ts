@@ -110,6 +110,26 @@ export class AvailabilitySharingConcept {
     return {};
   }
 
+  async shareRange({ user, audiences, from, to }: { user: string; audiences: string[]; from: string; to: string }) {
+    const start = instant(from), end = instant(to);
+    if (!audiences.length || !start || !end || start >= end) {
+      throw new InvalidOpening("Choose groups and a valid time range.");
+    }
+    const now = this.clock();
+    let updated = 0;
+    await changeOwner(this.owners, user, (existing) => {
+      updated = 0;
+      return existing.map((item) => {
+        if (item.end <= now || item.end <= start || item.start >= end) return item;
+        const combined = [...new Set([...item.audiences, ...audiences])];
+        if (combined.length === item.audiences.length) return item;
+        updated++;
+        return { ...item, audiences: combined };
+      });
+    });
+    return { updated };
+  }
+
   async revise({ user, opening, start, end, audiences }: { user: string; opening: string; start: string; end: string; audiences: string[] }) {
     const parsedStart = instant(start);
     const parsedEnd = instant(end);

@@ -47,6 +47,8 @@ Defined in [AvailabilitySharing](../design/concepts/AvailabilitySharing.md), lin
 - `publish(user: User, opening: Opening, audiences: Audiences) : returns ()`
   - Refuses `OPENING_NOT_FOUND`: This opening cannot be found.
   - Refuses `OPENING_FORBIDDEN`: You cannot change this opening.
+- `shareRange(user: User, audiences: Audiences, from: DateTime, to: DateTime) : returns (updated: Number)`
+  - Refuses `INVALID_OPENING`: Choose groups and a valid time range.
 - `revise(user: User, opening: Opening, start: DateTime, end: DateTime, audiences: Audiences) : returns ()`
   - Refuses `OPENING_NOT_FOUND`: This opening cannot be found.
   - Refuses `OPENING_FORBIDDEN`: You cannot change this opening.
@@ -239,7 +241,7 @@ Defined in [Reminding](../design/concepts/Reminding.md), line 1.
 
 ## Computations
 
-- `fullGroupOverlaps(members: Grouping.Members, openings: AvailabilitySharing.SharedIntervals, commitments: AvailabilitySharing.SharedIntervals, from: DateTime, to: DateTime, now: DateTime, durationMinutes: Number) : AvailabilitySharing.OverlapIntervals` — [Openings composition](../design/compositions/Openings.md), line 21.
+- `fullGroupOverlaps(members: Grouping.Members, openings: AvailabilitySharing.SharedIntervals, commitments: AvailabilitySharing.SharedIntervals, from: DateTime, to: DateTime, now: DateTime, durationMinutes: Number) : AvailabilitySharing.OverlapIntervals` — [Openings composition](../design/compositions/Openings.md), line 24.
 - `gatheringReviewNeeded(start: DateTime, end: DateTime, status: String, attendees: Attendees, openings: OwnedOpenings, user: User, now: DateTime) : Flag` — [Gatherings composition](../design/compositions/Gatherings.md), line 10.
 - `reviewedGatherings(gatherings: GatheringSummaries, openings: OwnedOpenings, user: User, now: DateTime) : ReviewedGatherings` — [Gatherings composition](../design/compositions/Gatherings.md), line 13.
 
@@ -1430,7 +1432,7 @@ then
 
 Authored path: `OpenTime.Openings.Calendar`.
 - Covered by [Openings composition](../design/compositions/Openings.md), line 5.
-- Covered by [Openings composition](../design/compositions/Openings.md), line 17.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 20.
 
 ```reaction
 when RequestBoundary.request (duration, from, group, path: "/openings/calendar", requestId, session, to)
@@ -1442,7 +1444,7 @@ then
 
 Authored path: `OpenTime.Openings.Calendar`.
 - Covered by [Openings composition](../design/compositions/Openings.md), line 5.
-- Covered by [Openings composition](../design/compositions/Openings.md), line 17.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 20.
 
 ```reaction
 when Authenticating.authenticate (session, user), asked by OpenTime.Openings.Calendar
@@ -1458,7 +1460,7 @@ then
 
 Authored path: `OpenTime.Openings.Calendar`.
 - Covered by [Openings composition](../design/compositions/Openings.md), line 5.
-- Covered by [Openings composition](../design/compositions/Openings.md), line 17.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 20.
 
 ```reaction
 when Authenticating.authenticate (session, user), asked by OpenTime.Openings.Calendar
@@ -1474,7 +1476,7 @@ then
 
 Authored path: `OpenTime.Openings.Create`.
 - Covered by [Openings composition](../design/compositions/Openings.md), line 5.
-- Covered by [Openings composition](../design/compositions/Openings.md), line 10.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 12.
 
 ```reaction
 when RequestBoundary.request (end, path: "/openings/create", requestId, session, start)
@@ -1486,7 +1488,7 @@ then
 
 Authored path: `OpenTime.Openings.Create`.
 - Covered by [Openings composition](../design/compositions/Openings.md), line 5.
-- Covered by [Openings composition](../design/compositions/Openings.md), line 10.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 12.
 
 ```reaction
 when Authenticating.authenticate (session, user), asked by OpenTime.Openings.Create
@@ -1500,7 +1502,7 @@ then
 
 Authored path: `OpenTime.Openings.Create`.
 - Covered by [Openings composition](../design/compositions/Openings.md), line 5.
-- Covered by [Openings composition](../design/compositions/Openings.md), line 10.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 12.
 
 ```reaction
 when AvailabilitySharing.create (end, owner: user, start, opening), asked by OpenTime.Openings.Create#2
@@ -1514,7 +1516,7 @@ then
 
 Authored path: `OpenTime.Openings.FindOverlap`.
 - Covered by [Openings composition](../design/compositions/Openings.md), line 5.
-- Covered by [Openings composition](../design/compositions/Openings.md), line 15.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 18.
 
 ```reaction
 when RequestBoundary.request (duration, from, group, path: "/openings/overlap", requestId, session, to)
@@ -1526,7 +1528,7 @@ then
 
 Authored path: `OpenTime.Openings.FindOverlap`.
 - Covered by [Openings composition](../design/compositions/Openings.md), line 5.
-- Covered by [Openings composition](../design/compositions/Openings.md), line 15.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 18.
 
 ```reaction
 when Authenticating.authenticate (session, user), asked by OpenTime.Openings.FindOverlap
@@ -1542,7 +1544,7 @@ then
 
 Authored path: `OpenTime.Openings.FindOverlap`.
 - Covered by [Openings composition](../design/compositions/Openings.md), line 5.
-- Covered by [Openings composition](../design/compositions/Openings.md), line 15.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 18.
 
 ```reaction
 when Authenticating.authenticate (session, user), asked by OpenTime.Openings.FindOverlap
@@ -1558,7 +1560,7 @@ then
 
 Authored path: `OpenTime.Openings.FindSelectedOverlap`.
 - Covered by [Openings composition](../design/compositions/Openings.md), line 5.
-- Covered by [Openings composition](../design/compositions/Openings.md), line 16.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 19.
 
 ```reaction
 when RequestBoundary.request (duration, from, group, invitees, path: "/openings/selected-overlap", requestId, session, to)
@@ -1570,7 +1572,7 @@ then
 
 Authored path: `OpenTime.Openings.FindSelectedOverlap`.
 - Covered by [Openings composition](../design/compositions/Openings.md), line 5.
-- Covered by [Openings composition](../design/compositions/Openings.md), line 16.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 19.
 
 ```reaction
 when Authenticating.authenticate (session, user), asked by OpenTime.Openings.FindSelectedOverlap
@@ -1586,7 +1588,7 @@ then
 
 Authored path: `OpenTime.Openings.FindSelectedOverlap`.
 - Covered by [Openings composition](../design/compositions/Openings.md), line 5.
-- Covered by [Openings composition](../design/compositions/Openings.md), line 16.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 19.
 
 ```reaction
 when Authenticating.authenticate (session, user), asked by OpenTime.Openings.FindSelectedOverlap
@@ -1602,7 +1604,7 @@ then
 
 Authored path: `OpenTime.Openings.Mine`.
 - Covered by [Openings composition](../design/compositions/Openings.md), line 5.
-- Covered by [Openings composition](../design/compositions/Openings.md), line 14.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 17.
 
 ```reaction
 when RequestBoundary.request (path: "/openings/mine", requestId, session)
@@ -1614,7 +1616,7 @@ then
 
 Authored path: `OpenTime.Openings.Mine`.
 - Covered by [Openings composition](../design/compositions/Openings.md), line 5.
-- Covered by [Openings composition](../design/compositions/Openings.md), line 14.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 17.
 
 ```reaction
 when Authenticating.authenticate (session, user), asked by OpenTime.Openings.Mine
@@ -1629,7 +1631,7 @@ then
 
 Authored path: `OpenTime.Openings.Publish`.
 - Covered by [Openings composition](../design/compositions/Openings.md), line 5.
-- Covered by [Openings composition](../design/compositions/Openings.md), line 11.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 13.
 
 ```reaction
 when RequestBoundary.request (audiences, opening, path: "/openings/publish", requestId, session)
@@ -1641,7 +1643,7 @@ then
 
 Authored path: `OpenTime.Openings.Publish`.
 - Covered by [Openings composition](../design/compositions/Openings.md), line 5.
-- Covered by [Openings composition](../design/compositions/Openings.md), line 11.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 13.
 
 ```reaction
 when Authenticating.authenticate (session, user), asked by OpenTime.Openings.Publish
@@ -1656,7 +1658,7 @@ then
 
 Authored path: `OpenTime.Openings.Publish`.
 - Covered by [Openings composition](../design/compositions/Openings.md), line 5.
-- Covered by [Openings composition](../design/compositions/Openings.md), line 11.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 13.
 
 ```reaction
 when AvailabilitySharing.publish (audiences, opening, user), asked by OpenTime.Openings.Publish:allowed#2
@@ -1670,7 +1672,7 @@ then
 
 Authored path: `OpenTime.Openings.Publish`.
 - Covered by [Openings composition](../design/compositions/Openings.md), line 5.
-- Covered by [Openings composition](../design/compositions/Openings.md), line 11.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 13.
 
 ```reaction
 when Authenticating.authenticate (session, user), asked by OpenTime.Openings.Publish
@@ -1685,7 +1687,7 @@ then
 
 Authored path: `OpenTime.Openings.Revise`.
 - Covered by [Openings composition](../design/compositions/Openings.md), line 5.
-- Covered by [Openings composition](../design/compositions/Openings.md), line 12.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 15.
 
 ```reaction
 when RequestBoundary.request (audiences, end, opening, path: "/openings/revise", requestId, session, start)
@@ -1697,7 +1699,7 @@ then
 
 Authored path: `OpenTime.Openings.Revise`.
 - Covered by [Openings composition](../design/compositions/Openings.md), line 5.
-- Covered by [Openings composition](../design/compositions/Openings.md), line 12.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 15.
 
 ```reaction
 when Authenticating.authenticate (session, user), asked by OpenTime.Openings.Revise
@@ -1712,7 +1714,7 @@ then
 
 Authored path: `OpenTime.Openings.Revise`.
 - Covered by [Openings composition](../design/compositions/Openings.md), line 5.
-- Covered by [Openings composition](../design/compositions/Openings.md), line 12.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 15.
 
 ```reaction
 when AvailabilitySharing.revise (audiences, end, opening, start, user), asked by OpenTime.Openings.Revise:allowed#2
@@ -1726,7 +1728,7 @@ then
 
 Authored path: `OpenTime.Openings.Revise`.
 - Covered by [Openings composition](../design/compositions/Openings.md), line 5.
-- Covered by [Openings composition](../design/compositions/Openings.md), line 12.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 15.
 
 ```reaction
 when Authenticating.authenticate (session, user), asked by OpenTime.Openings.Revise
@@ -1737,11 +1739,67 @@ then
   RequestBoundary.respond (error: "GROUP_FORBIDDEN", requestId)
 ```
 
+### OpenTime.Openings.ShareRange
+
+Authored path: `OpenTime.Openings.ShareRange`.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 9.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 14.
+
+```reaction
+when RequestBoundary.request (audiences, from, path: "/openings/share-range", requestId, session, to)
+then
+  Authenticating.authenticate (session)
+```
+
+### OpenTime.Openings.ShareRange:allowed#2
+
+Authored path: `OpenTime.Openings.ShareRange`.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 9.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 14.
+
+```reaction
+when Authenticating.authenticate (session, user), asked by OpenTime.Openings.ShareRange
+where
+  earlier, RequestBoundary.request (audiences, from, path: "/openings/share-range", requestId, session, to)
+  Grouping._canShareWith (groups: audiences, user) has (allowed: true)
+then
+  AvailabilitySharing.shareRange (audiences, from, to, user)
+```
+
+### OpenTime.Openings.ShareRange:allowed#3
+
+Authored path: `OpenTime.Openings.ShareRange`.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 9.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 14.
+
+```reaction
+when AvailabilitySharing.shareRange (audiences, from, to, user, updated), asked by OpenTime.Openings.ShareRange:allowed#2
+where
+  earlier, RequestBoundary.request (audiences, from, path: "/openings/share-range", requestId, session, to)
+then
+  RequestBoundary.respond (requestId, updated)
+```
+
+### OpenTime.Openings.ShareRange:not-member#2
+
+Authored path: `OpenTime.Openings.ShareRange`.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 9.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 14.
+
+```reaction
+when Authenticating.authenticate (session, user), asked by OpenTime.Openings.ShareRange
+where
+  earlier, RequestBoundary.request (audiences, from, path: "/openings/share-range", requestId, session, to)
+  Grouping._canShareWith (groups: audiences, user) has (allowed: false)
+then
+  RequestBoundary.respond (error: "GROUP_FORBIDDEN", requestId)
+```
+
 ### OpenTime.Openings.Withdraw
 
 Authored path: `OpenTime.Openings.Withdraw`.
 - Covered by [Openings composition](../design/compositions/Openings.md), line 5.
-- Covered by [Openings composition](../design/compositions/Openings.md), line 13.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 16.
 
 ```reaction
 when RequestBoundary.request (opening, path: "/openings/withdraw", requestId, session)
@@ -1753,7 +1811,7 @@ then
 
 Authored path: `OpenTime.Openings.Withdraw`.
 - Covered by [Openings composition](../design/compositions/Openings.md), line 5.
-- Covered by [Openings composition](../design/compositions/Openings.md), line 13.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 16.
 
 ```reaction
 when Authenticating.authenticate (session, user), asked by OpenTime.Openings.Withdraw
@@ -1767,7 +1825,7 @@ then
 
 Authored path: `OpenTime.Openings.Withdraw`.
 - Covered by [Openings composition](../design/compositions/Openings.md), line 5.
-- Covered by [Openings composition](../design/compositions/Openings.md), line 13.
+- Covered by [Openings composition](../design/compositions/Openings.md), line 16.
 
 ```reaction
 when AvailabilitySharing.withdraw (opening, user), asked by OpenTime.Openings.Withdraw#2
@@ -2046,6 +2104,7 @@ not listed here have no explicit input contract.
 - `/openings/publish` — requires `session`, `opening`, `audiences`
 - `/openings/revise` — requires `session`, `opening`, `start`, `end`, `audiences`
 - `/openings/selected-overlap` — requires `session`, `group`, `invitees`, `from`, `to`, `duration`
+- `/openings/share-range` — requires `session`, `audiences`, `from`, `to`
 - `/openings/withdraw` — requires `session`, `opening`
 - `/settings/email/reminders` — requires `session`, `enabled`
 - `/settings/email/remove` — requires `session`

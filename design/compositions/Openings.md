@@ -6,9 +6,12 @@ The endpoints are [create](reaction:OpenTime.Openings.Create), [publish](reactio
 
 The Vue shared calendar is the entry point for both group-wide and selected-member planning. Choosing a slot opens its detail dialog; proposing it carries the interval and selected invitees into the proposal form. The editor supports multiple dated opening drafts, reviews their times, and shares them with selected current groups. Highlighting today and changing the layout do not change endpoint permissions or persistence.
 
+[Bulk sharing](reaction:OpenTime.Openings.ShareRange) adds selected current groups to all current and future openings or those intersecting the displayed week, without removing existing audiences. Ended openings are excluded. The update is atomic for the owner's openings and applies to existing openings only.
+
 ```endpoints
 OpenTime.Openings.Create at /openings/create
 OpenTime.Openings.Publish at /openings/publish
+OpenTime.Openings.ShareRange at /openings/share-range
 OpenTime.Openings.Revise at /openings/revise
 OpenTime.Openings.Withdraw at /openings/withdraw
 OpenTime.Openings.Mine at /openings/mine

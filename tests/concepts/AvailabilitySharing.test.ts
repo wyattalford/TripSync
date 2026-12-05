@@ -97,6 +97,31 @@ describe("AvailabilitySharing", () => {
     ]);
   });
 
+  test("bulk sharing adds audiences only to active openings intersecting the range", async () => {
+    const ongoing = await availability.create({ owner: "alice", start: at(-1), end: at(1) });
+    const inside = await availability.create({ owner: "alice", start: at(1), end: at(2) });
+    await availability.create({ owner: "alice", start: at(2), end: at(3) });
+    const other = await availability.create({ owner: "bob", start: at(1), end: at(2) });
+    await availability.publish({ user: "alice", opening: ongoing.opening, audiences: ["old"] });
+    await availability.publish({ user: "alice", opening: inside.opening, audiences: ["new"] });
+    now = new Date(at(0));
+    expect(await availability.shareRange({ user: "alice", audiences: ["new", "new"], from: at(0), to: at(2) })).toEqual({ updated: 1 });
+    const openings = await availability._owned({ user: "alice" });
+    expect(openings.map(({ audiences }) => audiences)).toEqual([["old", "new"], ["new"], []]);
+    expect((await availability._owned({ user: "bob" }))[0]).toMatchObject({ opening: other.opening, audiences: [] });
+    now = new Date(at(1));
+    expect(await availability.shareRange({ user: "alice", audiences: ["another"], from: at(-2), to: at(4) })).toEqual({ updated: 2 });
+    expect((await availability._owned({ user: "alice" })).map(({ audiences }) => audiences)).toEqual([["old", "new"], ["new", "another"], ["another"]]);
+    await expectUnchanged(() => availability.shareRange({ user: "alice", audiences: [], from: at(0), to: at(3) }), InvalidOpening);
+    await expectUnchanged(() => availability.shareRange({ user: "alice", audiences: ["new"], from: at(3), to: at(3) }), InvalidOpening);
+  });
+
+  test("concurrent bulk sharing preserves both sets of audiences", async () => {
+    await availability.create({ owner: "alice", start: at(1), end: at(2) });
+    await Promise.all(["a", "b"].map((audience) => availability.shareRange({ user: "alice", audiences: [audience], from: at(0), to: at(3) })));
+    expect((await availability._owned({ user: "alice" }))[0]!.audiences.sort()).toEqual(["a", "b"]);
+  });
+
   test("revises time and audiences and makes changes visible in owned and shared queries", async () => {
     const { opening } = await availability.create({ owner: "alice", start: at(1), end: at(2) });
     await availability.publish({ user: "alice", opening, audiences: ["a"] });

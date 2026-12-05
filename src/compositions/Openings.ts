@@ -29,6 +29,20 @@ const Publish = endpoint(
   { ...options, input: { required: ["session", "opening", "audiences"] } },
 );
 
+const ShareRange = endpoint(
+  "/openings/share-range",
+  ({ session, audiences, from, to, user, updated }) => receive({ session, audiences, from, to })
+    .then(Authenticating.authenticate({ session }).responds({ user }))
+    .then(
+      where(Grouping._canShareWith({ user, groups: audiences }).is({ allowed: true }))
+        .then(AvailabilitySharing.shareRange({ user, audiences, from, to }).responds({ updated }))
+        .then(respond({ updated })).named("allowed"),
+      where(Grouping._canShareWith({ user, groups: audiences }).is({ allowed: false }))
+        .then(respond({ error: "GROUP_FORBIDDEN" })).named("not-member"),
+    ),
+  { ...options, input: { required: ["session", "audiences", "from", "to"] } },
+);
+
 const Revise = endpoint(
   "/openings/revise",
   ({ session, opening, start, end, audiences, user }) => receive({ session, opening, start, end, audiences })
@@ -101,4 +115,4 @@ const Calendar = endpoint(
   { validators: { input: validateCalendarRequest }, input: { required: ["session", "group", "from", "to", "duration"] } },
 );
 
-export const composition = { Create, Publish, Revise, Withdraw, Mine, FindOverlap, FindSelectedOverlap, Calendar };
+export const composition = { Create, Publish, ShareRange, Revise, Withdraw, Mine, FindOverlap, FindSelectedOverlap, Calendar };

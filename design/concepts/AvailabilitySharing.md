@@ -70,6 +70,16 @@ publish(user: User, opening: Opening, audiences: Audiences) : returns ()
     replace the opening's audience set
     returns
 
+shareRange(user: User, audiences: Audiences, from: DateTime, to: DateTime) : returns (updated: Number)
+  where audiences is empty or the range is invalid
+  then
+    refuses INVALID_OPENING "Choose groups and a valid time range."
+  where audiences is not empty and from is before to
+  then
+    add the selected audiences to each of the user's openings that has not ended and intersects the range
+    retain existing audiences
+    returns updated
+
 revise(user: User, opening: Opening, start: DateTime, end: DateTime, audiences: Audiences) : returns ()
   where opening does not exist
   then

@@ -424,6 +424,18 @@ export type OpenTimeWire = {
     };
     error: { error: AppWideError | "GROUP_FORBIDDEN" | "INVALID_INPUT" | "UNKNOWN_SESSION" };
   };
+  "/openings/share-range": {
+    input: {
+      "audiences": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["AvailabilitySharing"]["shareRange"]>[0], ["audiences"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["_canShareWith"]>[0], ["groups"]>]>>;
+      "from": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["AvailabilitySharing"]["shareRange"]>[0], ["from"]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Authenticating"]["authenticate"]>[0], ["session"]>>;
+      "to": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["AvailabilitySharing"]["shareRange"]>[0], ["to"]>>;
+    };
+    output: {
+      "updated": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["AvailabilitySharing"]["shareRange"]>>, ["updated"]>>;
+    };
+    error: { error: AppWideError | "GROUP_FORBIDDEN" | "INVALID_INPUT" | "INVALID_OPENING" | "UNKNOWN_SESSION" };
+  };
   "/openings/withdraw": {
     input: {
       "opening": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["AvailabilitySharing"]["withdraw"]>[0], ["opening"]>>;
@@ -863,6 +875,17 @@ export type OpenTimeWireHttp = {
     };
     output: {
       "overlaps": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["AvailabilitySharing"]["_selectedOverlapSnapshot"]>>>, ["overlaps"]>>;
+    };
+    error: { error: HttpAppWideError | "FORBIDDEN" | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
+  "/openings/share-range": {
+    input: {
+      "audiences": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["AvailabilitySharing"]["shareRange"]>[0], ["audiences"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["_canShareWith"]>[0], ["groups"]>]>>;
+      "from": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["AvailabilitySharing"]["shareRange"]>[0], ["from"]>>;
+      "to": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["AvailabilitySharing"]["shareRange"]>[0], ["to"]>>;
+    };
+    output: {
+      "updated": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["AvailabilitySharing"]["shareRange"]>>, ["updated"]>>;
     };
     error: { error: HttpAppWideError | "FORBIDDEN" | "INVALID_REQUEST" | "UNAUTHORIZED" };
   };
