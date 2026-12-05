@@ -11,7 +11,7 @@ import { parseDestination, unreadCount, type NoticeSummary } from "./notices.ts"
 import SettingsPanel from "./SettingsPanel.vue";
 import { sectionFromLocation as sectionForUrl, sectionHref, type Section } from "./nav.ts";
 import { onSessionEnded } from "./session.ts";
-import { parseLocalOpeningTime, type CalendarSelection } from "./calendar.ts";
+import { addDays, parseLocalOpeningTime, type CalendarSelection } from "./calendar.ts";
 
 type GroupSummary = { group: string; name: string; owner: string; membership: string; memberCount: number };
 type Opening = { opening: string; start: string; end: string; audiences: string[] };
@@ -54,6 +54,11 @@ const openingEnd = ref("");
 const openingAudiences = ref<string[]>([]);
 const openingEditorOpen = ref(false);
 const openingDrafts = ref<CalendarSelection[]>([]);
+const bulkSharingOpen = ref(false);
+const bulkSharingWeek = ref<Date | null>(null);
+const bulkSharingScope = ref<"all" | "week">("all");
+const bulkSharingGroups = ref<string[]>([]);
+const bulkSharingMessage = ref("");
 const selectedOpeningEnded = computed(() => {
   const opening = openings.value.find((item) => item.opening === openingId.value);
   return !!opening && new Date(opening.end) <= new Date();
@@ -407,6 +412,50 @@ async function refreshOpenings() {
   else openings.value = result.openings;
 }
 
+async function openBulkSharing(week: Date) {
+  bulkSharingWeek.value = new Date(week);
+  bulkSharingScope.value = "all";
+  bulkSharingGroups.value = [];
+  bulkSharingMessage.value = "";
+  bulkSharingOpen.value = true;
+  await nextTick();
+  document.getElementById("bulk-sharing")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+async function shareOpenings() {
+  if (!bulkSharingGroups.value.length) {
+    bulkSharingMessage.value = "Choose at least one group.";
+    return;
+  }
+  const week = bulkSharingWeek.value;
+  if (!week) {
+    bulkSharingMessage.value = "Select a calendar week and try again.";
+    return;
+  }
+  const from = bulkSharingScope.value === "week" ? week.toISOString() : new Date(0).toISOString();
+  const to = bulkSharingScope.value === "week" ? addDays(week, 7).toISOString() : "9999-12-31T23:59:59.999Z";
+  busy.value = true;
+  bulkSharingMessage.value = "";
+  try {
+    const result = await api.openings["share-range"]({ audiences: bulkSharingGroups.value, from, to });
+    if ("error" in result) {
+      bulkSharingMessage.value = openingError(result.error);
+      return;
+    }
+    const refreshed = await api.openings.mine();
+    if ("error" in refreshed) {
+      bulkSharingMessage.value = `${result.updated} opening(s) updated, but the calendar could not be refreshed. ${openingError(refreshed.error)}`;
+      return;
+    }
+    openings.value = refreshed.openings;
+    bulkSharingMessage.value = result.updated
+      ? `${result.updated} opening${result.updated === 1 ? "" : "s"} shared.`
+      : "No openings needed updating.";
+  } catch {
+    bulkSharingMessage.value = "OpenTime could not reach the server. Check your calendar before retrying.";
+  } finally { busy.value = false; }
+}
+
 function resetOpeningForm() {
   openingEditorOpen.value = false;
   openingId.value = "";
@@ -531,6 +580,10 @@ function clearAccount() {
   verificationNotice.value = "";
   groups.value = [];
   openings.value = [];
+  bulkSharingOpen.value = false;
+  bulkSharingWeek.value = null;
+  bulkSharingGroups.value = [];
+  bulkSharingMessage.value = "";
   resetOpeningForm();
   gatheringRefreshId++;
   gatherings.value = [];
@@ -792,7 +845,30 @@ onUnmounted(() => {
         </div>
         <div v-show="activeSection === 'openings'" class="opening-layout" id="section-openings">
           <p v-if="message && !openingEditorOpen" class="notice" :class="messageKind" role="status">{{ message }}</p>
-          <WeeklyCalendar :openings="openings" :groups="groups" :busy="busy" @select="selectOpenings" @edit="editOpening" @error="showMessage($event, 'error')" />
+          <WeeklyCalendar :openings="openings" :groups="groups" :busy="busy" @select="selectOpenings" @edit="editOpening" @error="showMessage($event, 'error')" @share-all="openBulkSharing" />
+          <section v-if="bulkSharingOpen" id="bulk-sharing" class="status-panel opening-editor">
+            <h3>Share openings with groups</h3>
+            <p>Add selected groups without changing existing shares. Ended openings are excluded; openings crossing a week boundary are shared in full.</p>
+            <form @submit.prevent="shareOpenings">
+              <fieldset class="group-choices">
+                <legend>Which openings?</legend>
+                <label class="check-row"><input v-model="bulkSharingScope" type="radio" value="all" :disabled="busy" /> All current and future openings</label>
+                <label class="check-row"><input v-model="bulkSharingScope" type="radio" value="week" :disabled="busy" /> Openings in the selected week<span v-if="bulkSharingWeek"> ({{ bulkSharingWeek.toLocaleDateString() }} – {{ addDays(bulkSharingWeek, 6).toLocaleDateString() }})</span></label>
+              </fieldset>
+              <fieldset class="group-choices">
+                <legend>Share with groups</legend>
+                <p v-if="!shareableGroups.length">Join a group before sharing openings.</p>
+                <label v-for="group in shareableGroups" :key="group.group" class="check-row">
+                  <input v-model="bulkSharingGroups" type="checkbox" :value="group.group" :disabled="busy" />{{ group.name }}
+                </label>
+              </fieldset>
+              <p v-if="bulkSharingMessage" role="status">{{ bulkSharingMessage }}</p>
+              <div class="button-row">
+                <button type="submit" :disabled="busy || !shareableGroups.length">Share openings</button>
+                <button type="button" class="secondary" :disabled="busy" @click="bulkSharingOpen = false">Close</button>
+              </div>
+            </form>
+          </section>
           <button type="button" class="secondary manual-opening" :disabled="busy" @click="addOpeningManually">Add an opening with exact times</button>
           <section v-if="openingEditorOpen" class="status-panel opening-editor" id="opening-form">
             <h3>{{ openingId ? "Opening details" : "Review your openings" }}</h3>

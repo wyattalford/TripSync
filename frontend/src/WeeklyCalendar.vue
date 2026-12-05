@@ -7,6 +7,7 @@ const emit = defineEmits<{
   select: [intervals: CalendarSelection[]];
   edit: [opening: CalendarOpening];
   error: [message: string];
+  shareAll: [week: Date];
 }>();
 
 const week = ref(startOfWeek(new Date()));
@@ -93,6 +94,7 @@ function openingTime(opening: CalendarOpening): string {
       </div>
     </div>
     <div class="calendar-legend"><span><i class="legend-swatch private-swatch"></i> Private</span><span><i class="legend-swatch shared-swatch"></i> Shared</span><span>Times are in your local time zone.</span></div>
+    <button type="button" class="secondary" :disabled="busy" @click="emit('shareAll', week)">Share openings with groups</button>
     <p class="calendar-hint">Click and drag to select openings or manually enter them below. Edit opening details by selecting them on the calendar.</p>
     <div class="calendar-scroll" tabindex="0" aria-label="Weekly calendar; scroll to see more times and days">
       <div class="calendar-grid" @pointermove="moveDrag" @pointerup="endDrag" @pointercancel="drag = null">
