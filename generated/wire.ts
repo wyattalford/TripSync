@@ -424,6 +424,18 @@ export type OpenTimeWire = {
     };
     error: { error: AppWideError | "GROUP_FORBIDDEN" | "INVALID_INPUT" | "UNKNOWN_SESSION" };
   };
+  "/openings/share-range": {
+    input: {
+      "audiences": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["AvailabilitySharing"]["shareRange"]>[0], ["audiences"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["_canShareWith"]>[0], ["groups"]>]>>;
+      "from": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["AvailabilitySharing"]["shareRange"]>[0], ["from"]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Authenticating"]["authenticate"]>[0], ["session"]>>;
+      "to": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["AvailabilitySharing"]["shareRange"]>[0], ["to"]>>;
+    };
+    output: {
+      "updated": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["AvailabilitySharing"]["shareRange"]>>, ["updated"]>>;
+    };
+    error: { error: AppWideError | "GROUP_FORBIDDEN" | "INVALID_INPUT" | "INVALID_OPENING" | "UNKNOWN_SESSION" };
+  };
   "/openings/withdraw": {
     input: {
       "opening": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["AvailabilitySharing"]["withdraw"]>[0], ["opening"]>>;
@@ -433,6 +445,38 @@ export type OpenTimeWire = {
       "withdrawn": true;
     };
     error: { error: AppWideError | "INVALID_INPUT" | "OPENING_FORBIDDEN" | "OPENING_NOT_FOUND" | "UNKNOWN_SESSION" };
+  };
+  "/reminders/list": {
+    input: {
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Authenticating"]["authenticate"]>[0], ["session"]>>;
+    };
+    output: {
+      "choices": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Reminding"]["_gatheringChoices"]>>>, ["choices"]>>;
+      "contact": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Contacting"]["_contact"]>>>, ["contact"]>>;
+      "defaultLeadMinutes": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Reminding"]["_preferences"]>>>, ["leadMinutes"]>>;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "UNKNOWN_SESSION" };
+  };
+  "/reminders/reset": {
+    input: {
+      "gathering": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Reminding"]["resetGatheringReminders"]>[0], ["gathering"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Gathering"]["_visibleTo"]>[0], ["gathering"]>]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Authenticating"]["authenticate"]>[0], ["session"]>>;
+    };
+    output: {
+      "reset": true;
+    };
+    error: { error: AppWideError | "GATHERING_FORBIDDEN" | "INVALID_INPUT" | "UNKNOWN_SESSION" };
+  };
+  "/reminders/set": {
+    input: {
+      "gathering": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Reminding"]["setGatheringReminders"]>[0], ["gathering"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Gathering"]["_visibleTo"]>[0], ["gathering"]>]>>;
+      "leadMinutes": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Reminding"]["setGatheringReminders"]>[0], ["leadMinutes"]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Authenticating"]["authenticate"]>[0], ["session"]>>;
+    };
+    output: {
+      "leadMinutes": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Reminding"]["setGatheringReminders"]>>, ["leadMinutes"]>>;
+    };
+    error: { error: AppWideError | "GATHERING_FORBIDDEN" | "INVALID_INPUT" | "INVALID_REMINDER" | "UNKNOWN_SESSION" };
   };
   "/settings/email/reminders": {
     input: {
@@ -866,6 +910,17 @@ export type OpenTimeWireHttp = {
     };
     error: { error: HttpAppWideError | "FORBIDDEN" | "INVALID_REQUEST" | "UNAUTHORIZED" };
   };
+  "/openings/share-range": {
+    input: {
+      "audiences": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["AvailabilitySharing"]["shareRange"]>[0], ["audiences"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["_canShareWith"]>[0], ["groups"]>]>>;
+      "from": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["AvailabilitySharing"]["shareRange"]>[0], ["from"]>>;
+      "to": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["AvailabilitySharing"]["shareRange"]>[0], ["to"]>>;
+    };
+    output: {
+      "updated": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["AvailabilitySharing"]["shareRange"]>>, ["updated"]>>;
+    };
+    error: { error: HttpAppWideError | "FORBIDDEN" | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
   "/openings/withdraw": {
     input: {
       "opening": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["AvailabilitySharing"]["withdraw"]>[0], ["opening"]>>;
@@ -874,6 +929,34 @@ export type OpenTimeWireHttp = {
       "withdrawn": true;
     };
     error: { error: HttpAppWideError | "FORBIDDEN" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
+  "/reminders/list": {
+    input: Record<string, never>;
+    output: {
+      "choices": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Reminding"]["_gatheringChoices"]>>>, ["choices"]>>;
+      "contact": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Contacting"]["_contact"]>>>, ["contact"]>>;
+      "defaultLeadMinutes": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Reminding"]["_preferences"]>>>, ["leadMinutes"]>>;
+    };
+    error: { error: HttpAppWideError | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
+  "/reminders/reset": {
+    input: {
+      "gathering": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Reminding"]["resetGatheringReminders"]>[0], ["gathering"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Gathering"]["_visibleTo"]>[0], ["gathering"]>]>>;
+    };
+    output: {
+      "reset": true;
+    };
+    error: { error: HttpAppWideError | "FORBIDDEN" | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
+  "/reminders/set": {
+    input: {
+      "gathering": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Reminding"]["setGatheringReminders"]>[0], ["gathering"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Gathering"]["_visibleTo"]>[0], ["gathering"]>]>>;
+      "leadMinutes": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Reminding"]["setGatheringReminders"]>[0], ["leadMinutes"]>>;
+    };
+    output: {
+      "leadMinutes": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Reminding"]["setGatheringReminders"]>>, ["leadMinutes"]>>;
+    };
+    error: { error: HttpAppWideError | "FORBIDDEN" | "INVALID_REQUEST" | "UNAUTHORIZED" };
   };
   "/settings/email/reminders": {
     input: {

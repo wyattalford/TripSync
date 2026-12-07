@@ -159,3 +159,29 @@ Using the account with the verified test email, the browser retest created and s
 The link audit found no missing relative paths or heading anchors across the tracked Markdown documents: 300 relative links resolve, and 18 external URLs returned successfully. Sync Engine's 43 reaction references were treated as design references, with the design form check passing. The Beta video was playable and its sharing control showed anyone with the link can access without signing in.
 
 Two requested reminder tests, **OpenTime final check — reminder 1** and **OpenTime final check — reminder 2**, generated in-app reminders with email enabled; no new email-delivery errors appeared on the final deployment. Wyatt confirmed receipt of both emails in the test inbox, including their distinct activity names, start times, EST timezone, and test-only location. This completes inbox delivery verification for the fresh pair. Test gatherings were canceled, test groups closed, and the temporary opening withdrawn. The verified email and enabled preference were preserved. No application fixes were needed. Representative user testing remains outstanding.
+
+## 13. December 6 feedback: reminder times per gathering
+
+Feedback noted that events differ in importance, so one reminder time for every gathering is too coarse. Reminding now keeps the Settings time as each person's default and lets them override it on any gathering's card: up to three times (for example a day and an hour before), no reminder, or back to the default. The choice is personal, can be made while a gathering is still proposed, and carries over when the organizer edits it. Only the organizer and invitees can set reminders for a gathering. When several chosen times fall due together, the person gets one reminder rather than a burst. Reminders sent before this change count as sent, so no one is reminded twice after the upgrade.
+
+New concept, worker, endpoint, and frontend tests cover choosing, clearing, and resetting times, invalid times, authorization, carry-over across edits, and email delivery at chosen times. A local browser check set "1 day and 1 hour before" on a proposed gathering's card at desktop and phone widths.
+
+## 14. December 6 feedback: longer reminder times
+
+A second piece of feedback asked for reminders further ahead of important events. Reminder times, both the Settings default and per-gathering times, now range from 1 minute to 4 weeks (previously 24 hours). Custom times can be entered in minutes, hours, days, or weeks, the presets add "3 days" and "1 week", and long reminders read naturally ("starts in 2 weeks", "1 day 4 hours before"). The reminder worker now looks 4 weeks ahead. This supersedes the 24-hour limit described in section 10.
+
+Tests cover the new limit at both ends (40320 minutes accepted, 40321 refused) for the default and per-gathering times, unit conversion and wording for days and weeks, and reminders delivered two weeks and three days ahead.
+
+## 15. December 6 feedback: clearer selected-member search
+
+User testing found that searching with selected members drew every time gray except those when everyone selected was free, while whole-group search uses gray only for filtered or past times and shades partial availability. A participant took the gray calendar for a bug. The team kept the privacy rule (selected-member results contain only common times, because per-member counts would reveal a selected person's schedule outside the requester's own free time) and changed the presentation: shared times use the "everyone available" teal, other times look empty, gray again means only filtered or past, a notice names who is included, and the legend matches whole-group search. The change is in the Vue calendar only; the endpoint and its response are unchanged. Frontend tests cover the filled range, the past and filter grays, minimum-duration filtering, clipping, and overlapping results, and a browser check confirmed the notice, legend, and colors.
+
+## 16. December 6 user-study fixes in Desire's areas
+
+From the summary of lessons, three further problems were clear, needed no change to an earlier design decision, and were fixed directly:
+
+- **Reminder status (lesson 5).** Each upcoming gathering card now says whether and how its reminder will arrive: not until the plan is confirmed, only if the person joins a confirmed plan, or in Notifications with or without email. The reminder list endpoint also returns the person's own email state for this; Settings changes update the cards immediately.
+- **Date pickers (lesson 9).** Clicking anywhere in a date or time field opens the browser's picker, in every form.
+- **Drag selection (lesson 3).** Reproducing the participant's drag showed that dragging worked, but the selection vanished from the grid and the page jumped to the review form. A dragged selection now stays on the grid as a dashed "Not saved" block until it is saved or cancelled; the review-then-save step is unchanged.
+
+Lessons 2, 4, 7, 8, and 10 remain open: they belong to teammates' screens or would change earlier design decisions (dated openings, the purpose field, and join links that reveal nothing before joining), so they need a team decision. Tests cover the delivery wording, the list endpoint's email state, the date-picker behavior, and draft blocks on the calendar; browser checks confirmed the status line and the dashed draft block replaced by the saved opening.

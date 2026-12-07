@@ -3,6 +3,7 @@ import { computed, nextTick, ref, watch } from "vue";
 import { api } from "./api.ts";
 import { addDays, isToday, parseLocalOpeningTime, selectedIntervals, startOfWeek } from "./calendar.ts";
 import { selectedOverlapCalendar, sharedDaySegments, sharedDetails, sharedHighlight, type CalendarData, type CountInterval, type SharedSegment } from "./sharedCalendar.ts";
+import { summarizeNames } from "./names.ts";
 
 const props = defineProps<{ groups: { group: string; name: string; membership: string }[]; currentUser: string; busy: boolean; active: boolean }>();
 const emit = defineEmits<{ propose: [group: string, interval: CountInterval, invitees: string[]] }>();
@@ -28,6 +29,10 @@ const slots = Array.from({ length: 48 }, (_, index) => index);
 const transitionSlots = computed(() => days.value.map((_, day) => slots.map((slot) => !selectedIntervals(week.value, day, day, slot, slot))));
 const weekLabel = computed(() => `${days.value[0]!.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} – ${days.value[6]!.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`);
 const minutes = computed(() => duration.value === "" ? null : Number(duration.value));
+const selectedNames = computed(() => {
+  const names = ["you", ...invitees.value.map((user) => members.value?.find((member) => member.user === user)?.username ?? "a former member")];
+  return summarizeNames(names);
+});
 const selectedReady = computed(() => scope.value !== "selected" || (
   members.value !== null && invitees.value.length > 0
   && invitees.value.every((user) => members.value?.some((member) => member.user === user))
@@ -42,7 +47,7 @@ const scopeError = computed(() => {
 const segments = computed(() => data.value ? days.value.map((day) => sharedDaySegments(data.value!, day, {
   from: from.value ? Date.parse(parseLocalOpeningTime(from.value)!) : -Infinity,
   to: to.value ? Date.parse(parseLocalOpeningTime(to.value)!) : Infinity,
-  duration: minutes.value, everyone: scope.value === "selected" || everyone.value,
+  duration: minutes.value, everyone: scope.value === "everyone" && everyone.value,
 })) : []);
 let request = 0;
 let membersRequest = 0;
@@ -114,7 +119,7 @@ watch([group, week, minutes, scope, invitees, selectedReady, () => props.active]
       loadError.value = result.error === "FORBIDDEN" ? "Group membership changed. Check the group and selected people, then retry."
         : result.error === "UNAUTHORIZED" ? "Your session ended. Sign in again."
           : "Could not load a consistent availability calendar. Please try again.";
-    } else data.value = "overlaps" in result ? selectedOverlapCalendar(result.overlaps, requestedInvitees.length + 1) : result;
+    } else data.value = "overlaps" in result ? selectedOverlapCalendar(result.overlaps, requestedInvitees.length + 1, { from: start.getTime(), to: end.getTime(), now: Date.now() }) : result;
   } catch {
     if (isCurrent()) loadError.value = "OpenTime could not reach the server. Try again.";
   } finally {
@@ -174,7 +179,8 @@ function segmentStyle(segment: SharedSegment) {
 <template>
   <section class="status-panel overlap-panel calendar-panel" aria-labelledby="shared-calendar-title">
     <h3 id="shared-calendar-title">Find shared time</h3>
-    <p>Choose a group to see how many members are free. The rest of the fields are optional. Darker teal means more members are available.</p>
+    <p v-if="scope === 'everyone'">Choose a group to see how many members are free. The rest of the fields are optional. Darker teal means more members are available.</p>
+    <p v-else>Choose a group and the members who need to be there. Teal shows only the times when all of you are free.</p>
     <div class="shared-options">
     <div>
     <div class="search-fields inline-fields">
@@ -202,7 +208,6 @@ function segmentStyle(segment: SharedSegment) {
       </template>
     </fieldset>
     <label v-if="scope === 'everyone'" class="shared-filter"><input v-model="everyone" type="checkbox" /> Gray out times when not everyone is available</label>
-    <p v-else class="calendar-hint">Only times that work for everyone selected can be chosen.</p>
     </div>
     </div>
     <p v-if="scopeError" class="shared-error" role="alert">{{ scopeError }}</p>
@@ -218,11 +223,14 @@ function segmentStyle(segment: SharedSegment) {
         </div>
       </div>
       <div v-if="scope === 'everyone'" class="calendar-legend"><span><i class="legend-swatch shared-low"></i> Fewer available</span><span><i class="legend-swatch shared-high"></i> More available</span><span><i class="legend-swatch shared-muted"></i> Filtered out</span></div>
-      <div v-else class="calendar-legend"><span><i class="legend-swatch shared-high"></i> Everyone selected is available</span><span><i class="legend-swatch shared-muted"></i> Not a shared time</span></div>
+      <template v-else>
+        <p class="selected-scope-notice" role="status"><strong>Showing only times when {{ selectedNames }} are all free.</strong> Other members' free time stays private, so times when only some of you are free look empty.</p>
+        <div class="calendar-legend"><span><i class="legend-swatch shared-high"></i> All of you are free</span><span><i class="legend-swatch shared-none"></i> Not all of you are free</span><span><i class="legend-swatch shared-muted"></i> Filtered out</span></div>
+      </template>
       <p v-if="loading" class="calendar-hint" role="status">Loading availability…</p>
       <p v-else-if="loadError" class="shared-error" role="alert">{{ loadError }} <button type="button" class="secondary" @click="retryCalendar">Retry</button></p>
       <template v-else-if="data && !scopeError">
-        <p v-if="scope === 'selected' && !data.timeline.length" class="calendar-hint" role="status">No shared time fits everyone selected in this week. Try another week or a shorter duration.</p>
+        <p v-if="scope === 'selected' && !data.timeline.some((item) => item.availableCount === data!.total)" class="calendar-hint" role="status">No shared time fits everyone selected in this week. Try another week or a shorter duration.</p>
         <p class="calendar-hint">Select an ungrayed time to see availability details. Qualifying times can be used to propose a gathering. Availability is not a commitment. Daylight saving transition slots are gray; verify proposal times carefully.</p>
         <div class="calendar-scroll" tabindex="0" aria-label="Weekly shared availability; scroll to see more times and days">
           <div class="calendar-grid">
@@ -256,3 +264,10 @@ function segmentStyle(segment: SharedSegment) {
     </template>
   </section>
 </template>
+
+<style scoped>
+/* Selected-member search: say plainly what the calendar shows. Pale teal box from the visual design study. */
+.selected-scope-notice { margin: .25rem 0 .75rem; padding: .7rem .9rem; border-left: .3rem solid #0d6055; border-radius: .35rem; background: #e0eee9; color: #172f35; line-height: 1.45; }
+/* Matches the empty (zero-available) color drawn in the calendar. */
+.shared-none { background: #f4faf7; }
+</style>

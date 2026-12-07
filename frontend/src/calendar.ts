@@ -99,3 +99,15 @@ export function selectedIntervals(week: Date, firstDay: number, lastDay: number,
   }
   return intervals;
 }
+
+/**
+ * Unsaved drafts from the opening form, as calendar openings so they can stay visible on the grid
+ * after a drag until they are saved or cancelled. Drafts with missing or invalid times are skipped.
+ */
+export function draftOpenings(drafts: CalendarSelection[]): CalendarOpening[] {
+  return drafts.flatMap((draft, index) => {
+    const start = draft.start ? parseLocalOpeningTime(draft.start) : null;
+    const end = draft.end ? parseLocalOpeningTime(draft.end) : null;
+    return start && end && Date.parse(start) < Date.parse(end) ? [{ opening: `draft-${index}`, start, end, audiences: [] }] : [];
+  });
+}

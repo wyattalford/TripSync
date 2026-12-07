@@ -9,13 +9,14 @@ import { readOverlapSnapshot } from "../../src/overlapSnapshot.ts";
 
 const configuredUrl = process.env.MONGODB_URL;
 if (!configuredUrl) throw new Error("MONGODB_URL is required for opening tests.");
+const databaseName = `opentime_openings_${crypto.randomUUID().replaceAll("-", "")}_test`;
 const testUrl = new URL(configuredUrl);
-testUrl.pathname = "/opentime_openings_test";
+testUrl.pathname = `/${databaseName}`;
 const client = new MongoClient(testUrl.toString());
 let db: Db;
 
 async function resetTestDatabase() {
-  if (db.databaseName !== "opentime_openings_test") throw new Error("Refusing to reset another database.");
+  if (db.databaseName !== databaseName) throw new Error("Refusing to reset another database.");
   await db.dropDatabase();
 }
 
@@ -40,6 +41,24 @@ describe("OpenTime opening boundary", () => {
   beforeAll(async () => { await client.connect(); db = client.db(); });
   beforeEach(resetTestDatabase);
   afterAll(async () => { await resetTestDatabase(); await client.close(); });
+
+  test("bulk sharing requires current membership and preserves existing audiences", async () => {
+    const api = handler();
+    await api(post("/auth/register", { username: "alice", password: "safe password" }));
+    const signedIn = await api(post("/auth/sign-in", { username: "alice", password: "safe password" }));
+    const cookie = signedIn.headers.get("set-cookie")!.split(";", 1)[0];
+    const createGroup = async (name: string) => (await (await api(post("/groups/create", { name }, cookie))).json() as { group: string }).group;
+    const oldGroup = await createGroup("Old");
+    const newGroup = await createGroup("New");
+    const opening = (await (await api(post("/openings/create", { start: at(1), end: at(2) }, cookie))).json() as { opening: string }).opening;
+    await api(post("/openings/publish", { opening, audiences: [oldGroup] }, cookie));
+    const range = { from: at(0), to: at(3) };
+    expect((await api(post("/openings/share-range", { ...range, audiences: [newGroup] }, cookie))).status).toBe(200);
+    expect((await (await api(post("/openings/mine", {}, cookie))).json() as { openings: { audiences: string[] }[] }).openings[0]!.audiences).toEqual([oldGroup, newGroup]);
+    expect((await api(post("/openings/share-range", { ...range, audiences: ["not-a-member"] }, cookie))).status).toBe(403);
+    expect((await api(post("/openings/share-range", { ...range, audiences: [] }, cookie))).status).toBe(400);
+    expect((await (await api(post("/openings/mine", {}, cookie))).json() as { openings: { audiences: string[] }[] }).openings[0]!.audiences).toEqual([oldGroup, newGroup]);
+  });
 
   test("keeps openings private and returns only full-group intervals without a purpose", async () => {
     const api = handler();

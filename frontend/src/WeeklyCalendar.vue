@@ -1,18 +1,21 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { addDays, dayOpeningBlocks, isToday, selectedIntervals, startOfWeek, type CalendarOpening, type CalendarSelection } from "./calendar.ts";
+import { addDays, dayOpeningBlocks, draftOpenings, isToday, selectedIntervals, startOfWeek, type CalendarOpening, type CalendarSelection } from "./calendar.ts";
 
-const props = defineProps<{ openings: CalendarOpening[]; groups: { group: string; name: string }[]; busy: boolean }>();
+// `drafts`: unsaved openings from the review form, kept visible on the grid until saved or cancelled.
+const props = defineProps<{ openings: CalendarOpening[]; groups: { group: string; name: string }[]; busy: boolean; drafts?: CalendarSelection[] }>();
 const emit = defineEmits<{
   select: [intervals: CalendarSelection[]];
   edit: [opening: CalendarOpening];
   error: [message: string];
+  shareAll: [week: Date];
 }>();
 
 const week = ref(startOfWeek(new Date()));
 const days = computed(() => Array.from({ length: 7 }, (_, index) => addDays(week.value, index)));
 const slots = Array.from({ length: 48 }, (_, slot) => slot);
 const blocks = computed(() => days.value.map((day) => dayOpeningBlocks(props.openings, day)));
+const draftBlocks = computed(() => { const drafts = draftOpenings(props.drafts ?? []); return days.value.map((day) => dayOpeningBlocks(drafts, day)); });
 const weekLabel = computed(() => `${days.value[0]!.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} – ${days.value[6]!.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`);
 const groupNames = computed(() => new Map(props.groups.map((group) => [group.group, group.name])));
 const drag = ref<{ pointer: number; day: number; slot: number; endDay: number; endSlot: number } | null>(null);
@@ -93,6 +96,7 @@ function openingTime(opening: CalendarOpening): string {
       </div>
     </div>
     <div class="calendar-legend"><span><i class="legend-swatch private-swatch"></i> Private</span><span><i class="legend-swatch shared-swatch"></i> Shared</span><span>Times are in your local time zone.</span></div>
+    <button type="button" class="secondary" :disabled="busy" @click="emit('shareAll', week)">Share openings with groups</button>
     <p class="calendar-hint">Click and drag to select openings or manually enter them below. Edit opening details by selecting them on the calendar.</p>
     <div class="calendar-scroll" tabindex="0" aria-label="Weekly calendar; scroll to see more times and days">
       <div class="calendar-grid" @pointermove="moveDrag" @pointerup="endDrag" @pointercancel="drag = null">
@@ -112,9 +116,16 @@ function openingTime(opening: CalendarOpening): string {
               <button type="button" class="calendar-slot" :disabled="busy" :aria-label="`Select ${day.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })} at ${slotTime(slot)}`" @pointerdown="startDrag($event, dayIndex, slot)" @click="$event.detail === 0 && choose(dayIndex, dayIndex, slot, slot)"></button>
             </div>
             <button v-for="block in blocks[dayIndex]" :key="block.opening.opening" type="button" class="calendar-opening" :class="{ shared: block.opening.audiences.length > 0, ended: new Date(block.opening.end) <= new Date() }" :style="{ top: `${block.startMinute / 1440 * 100}%`, height: `${(block.endMinute - block.startMinute) / 1440 * 100}%`, left: `${block.lane / block.lanes * 100}%`, width: `${100 / block.lanes}%` }" :disabled="busy" :aria-label="openingLabel(block.opening)" :title="openingLabel(block.opening)" @click="emit('edit', block.opening)"><span>{{ openingTime(block.opening) }}</span><span v-for="(name, index) in sharingNames(block.opening)" :key="index" class="calendar-opening-audience">{{ name }}</span></button>
+            <span v-for="block in draftBlocks[dayIndex]" :key="block.opening.opening" class="calendar-opening calendar-draft" :style="{ top: `${block.startMinute / 1440 * 100}%`, height: `${(block.endMinute - block.startMinute) / 1440 * 100}%`, left: `${block.lane / block.lanes * 100}%`, width: `${100 / block.lanes}%` }" aria-hidden="true">Not saved</span>
           </div>
         </div>
       </div>
     </div>
   </section>
 </template>
+
+<style scoped>
+/* A dragged selection waiting in the review form: dashed so it reads as "not saved yet", and
+   transparent to the pointer so you can still drag across it. */
+.calendar-draft { z-index: 2; border-style: dashed; background: rgb(204 232 218 / .75); color: #16564b; pointer-events: none; }
+</style>

@@ -16,6 +16,7 @@ export default {
       new URL("./design/compositions/Gatherings.md", import.meta.url),
       new URL("./design/compositions/Notices.md", import.meta.url),
       new URL("./design/compositions/Settings.md", import.meta.url),
+      new URL("./design/compositions/Reminders.md", import.meta.url),
     ],
   },
   projections: [httpWire({ policy, name: "OpenTimeWireHttp" })],
