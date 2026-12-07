@@ -1,10 +1,11 @@
 # Summary of Lessons
 
-This summary collects the key design flaws and opportunities found in our F6 user studies of OpenTime, explains each one, proposes an improvement, and classifies it by level and severity.
+This summary collects the key design flaws and opportunities found in our two F6 user studies of OpenTime, explains each one, proposes an improvement, and classifies it by level and severity.
 
 | Study | Conducted by | Participant | Date | Tasks |
 | --- | --- | --- | --- | --- |
 | 1 | Anthony | Participant 1, an MIT student who had used When2Meet | Sunday, December 6, 2026 | All nine tasks in the [task list](task-list.md) |
+| 2 | Nicole | Participant 2 (NC) | Sunday, December 6, 2026 | All nine tasks in the [task list](task-list.md); see the [Study 2 report](study-report-2.md) |
 
 ## Classification
 
@@ -34,6 +35,8 @@ This summary collects the key design flaws and opportunities found in our F6 use
 | 8 | "Purpose" and "Activity" seemed redundant | Flaw | Linguistic | Minor | Open |
 | 9 | Date fields did not open a calendar on click | Flaw | Physical | Minor | Fixed |
 | 10 | Joining by link should preview the group | Opportunity | Conceptual | Minor | Open |
+| 11 | Feedback appears far from the action | Flaw | Physical | Minor | Open |
+| 12 | Renaming a group is hard to discover | Flaw | Linguistic | Major | Open |
 
 ## Design flaws and opportunities
 
@@ -71,7 +74,9 @@ This summary collects the key design flaws and opportunities found in our F6 use
 
 **Explanation.** OpenTime deliberately uses dated openings, so old availability is not assumed to continue. That protects people from being invited at times they no longer want, but the cost is repetition for regular schedules. Because the app depends on people keeping their availability current, this effort threatens adoption.
 
-**Improvement.** Add "Repeat" when creating an opening (for example, every weekday for the next two weeks) and "Copy last week", both creating ordinary dated openings that people can still change individually. This keeps the design's guarantee that each opening is a deliberate, dated choice.
+**Study 2.** Participant 2 (NC) made four identical 3:00 to 8:30 PM openings for Monday to Thursday, one day at a time, and asked for a way to copy a time to more days. Two of two participants hit this, so it is the first change we would make.
+
+**Improvement.** Add "Repeat" when creating an opening (for example, a "Repeat on" row of day checkboxes, or every weekday for the next two weeks) and "Copy last week", both creating ordinary dated openings that people can still change individually. This keeps the design's guarantee that each opening is a deliberate, dated choice.
 
 ### 5. Reminder email was not observed during the session
 
@@ -125,10 +130,26 @@ This summary collects the key design flaws and opportunities found in our F6 use
 
 **Improvement.** Before the "Join" button, show the group's name, owner, and member count or names.
 
+### 11. Feedback appears far from the action
+
+**Observation.** In Study 2, when NC created the group and invited friends, confirmations such as "Invitation sent to Jesse" appeared in a banner at the top of the page while NC was working in the group card further down. The banner disappears after five seconds.
+
+**Explanation.** All forms share one status banner at the top of the page. The user acts in one place but has to look somewhere else to learn whether it worked, which widens the gulf of evaluation. NC recovered without help, so the cost was attention rather than errors.
+
+**Improvement.** Show each confirmation or error right below the field or button that triggered it, and keep it until the user's next action.
+
+### 12. Renaming a group is hard to discover
+
+**Observation.** In Study 2, after removing Jesse quickly through "Manage group", NC spent about 45 seconds checking Find a time, Groups and Settings before finding Rename under "Members and group details", and called it not very intuitive.
+
+**Explanation.** Rename sits inside a panel labelled for members, separate from both the group's name and "Manage group", so nothing near the name signals that it can be edited. Participant 1 renamed without help, so the label may only fail for people who look near the name first; it still cost NC clear extra effort.
+
+**Improvement.** Add an Edit button beside the group name so renaming happens in place.
+
 ## What worked well
 
 - **First impression and visual design.** Participant 1 liked the hourglass logo and found the sign-in page familiar and clean.
-- **Group management.** Creating a group, inviting by username, removing a member, and renaming the group needed no help.
+- **Group management.** Creating a group, inviting by username, removing a member, and renaming the group needed no help in Study 1. In Study 2, removing a member was quick but renaming was not (lesson 12).
 - **Familiar availability grid.** Participant 1 recognized the When2Meet pattern immediately and called it "pretty intuitive"; clicking a time to pre-fill the form helped.
 - **Reading group availability.** Participant 1 used member counts to find times and to reason that a later start would leave too few people, then shortened the game instead.
 - **Notifications.** The unread badge drew attention to a new invitation, and the inbox was described as "pretty clean" with a familiar "mark all as read".
