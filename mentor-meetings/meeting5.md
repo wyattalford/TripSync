@@ -125,4 +125,7 @@ Conisder the "repeat on" change and confirm other changes are working.
 
 ## Meeting notes
 
--
+- Recurring calendar things when entering times is a good change
+- Also some ui fixes in proposing a gathering, should also have a drag on calendar view for proposing a gathering
+- Make report like a 2 page blog post that seems independent from the class
+- Clean up README
