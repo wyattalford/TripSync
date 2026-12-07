@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { addDays, dayOpeningBlocks, parseLocalOpeningTime, selectedIntervals, startOfWeek } from "../../frontend/src/calendar.ts";
+import { addDays, dayOpeningBlocks, draftOpenings, parseLocalOpeningTime, selectedIntervals, startOfWeek } from "../../frontend/src/calendar.ts";
 
 describe("weekly free-time calendar", () => {
   test("finds Monday and navigates across month and year boundaries", () => {
@@ -63,5 +63,28 @@ describe("weekly free-time calendar", () => {
     const autumnWeek = startOfWeek(new Date(2030, 10, 3));
     expect(selectedIntervals(autumnWeek, 6, 6, 2, 2)).toBeNull();
     expect(selectedIntervals(autumnWeek, 6, 6, 3, 3)).toBeNull();
+  });
+});
+
+describe("unsaved drafts stay visible on the calendar", () => {
+  test("valid drafts become calendar openings; empty, invalid, or reversed ones are skipped", () => {
+    const drafts = [
+      { start: "2035-01-02T17:00", end: "2035-01-02T19:00" },
+      { start: "", end: "" },
+      { start: "2035-01-02T21:00", end: "2035-01-02T20:00" },
+      { start: "not a time", end: "2035-01-02T20:00" },
+      { start: "2035-01-03T09:00", end: "2035-01-03T10:30" },
+    ];
+    expect(draftOpenings(drafts)).toEqual([
+      { opening: "draft-0", start: new Date(2035, 0, 2, 17).toISOString(), end: new Date(2035, 0, 2, 19).toISOString(), audiences: [] },
+      { opening: "draft-4", start: new Date(2035, 0, 3, 9).toISOString(), end: new Date(2035, 0, 3, 10, 30).toISOString(), audiences: [] },
+    ]);
+    expect(draftOpenings([])).toEqual([]);
+  });
+
+  test("a draft lays out on its day like a saved opening", () => {
+    const [block] = dayOpeningBlocks(draftOpenings([{ start: "2035-01-02T17:00", end: "2035-01-02T19:00" }]), new Date(2035, 0, 2));
+    expect(block).toMatchObject({ startMinute: 17 * 60, endMinute: 19 * 60, lane: 0, lanes: 1 });
+    expect(dayOpeningBlocks(draftOpenings([{ start: "2035-01-02T17:00", end: "2035-01-02T19:00" }]), new Date(2035, 0, 3))).toEqual([]);
   });
 });

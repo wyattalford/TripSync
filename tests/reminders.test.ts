@@ -179,6 +179,104 @@ describe("reminder worker", () => {
     expect(sent.map((item) => item.to)).toEqual(["walker@example.com"]);
     expect(await deliverPendingEmails(db, mailer, { now })).toEqual({ delivered: 0, attempted: 0 });
   });
+
+  test("a gathering's own reminder times replace the default: a day before and an hour before", async () => {
+    const plan = await confirmedFilmNight(30 * 60);
+    await reminding().setGatheringReminders({ user: "walker", gathering: plan.gathering, leadMinutes: [60, 1440] });
+    now = new Date(now.getTime() + 6 * 60 * MINUTE - MINUTE); // 24 h + 1 min before
+    await tick();
+    expect(await reminders("walker")).toHaveLength(0);
+    now = new Date(now.getTime() + MINUTE); // 24 h before
+    await tick();
+    expect((await reminders("walker")).map((item) => item.message)).toEqual(["Reminder: Film night at Dorm lounge starts in 1 day"]);
+    now = new Date(now.getTime() + (23 * 60 - 1) * MINUTE); // 61 min before: the default (60) would not fire yet either
+    await tick();
+    expect(await reminders("walker")).toHaveLength(1);
+    now = new Date(now.getTime() + MINUTE); // 60 min before
+    await tick();
+    expect((await reminders("walker"))[0]!.message).toBe("Reminder: Film night at Dorm lounge starts in 1 hour");
+    expect(await reminders("walker")).toHaveLength(2);
+    await tick();
+    expect(await reminders("walker")).toHaveLength(2);
+    // John kept the default, so he gets only the 1-hour reminder.
+    expect(await reminders("john")).toHaveLength(1);
+  });
+
+  test("choosing no reminder for a gathering silences it for that person only", async () => {
+    const plan = await confirmedFilmNight(30);
+    await reminding().setGatheringReminders({ user: "walker", gathering: plan.gathering, leadMinutes: [] });
+    await tick();
+    expect(await reminders("walker")).toEqual([]);
+    expect(await reminders("john")).toHaveLength(1);
+  });
+
+  test("going back to the default restores the default reminder", async () => {
+    const plan = await confirmedFilmNight(30);
+    await reminding().setGatheringReminders({ user: "walker", gathering: plan.gathering, leadMinutes: [] });
+    await reminding().resetGatheringReminders({ user: "walker", gathering: plan.gathering });
+    await tick();
+    expect(await reminders("walker")).toHaveLength(1);
+  });
+
+  test("several times falling due together send one reminder, not a burst", async () => {
+    const plan = await gathering().propose({
+      organizer: "john", context: group, invitees: ["walker"], purpose: "trip", activity: "Ski trip", place: "Bus stop", start: at(20), end: at(600),
+    });
+    await reminding().setGatheringReminders({ user: "walker", gathering: plan.gathering, leadMinutes: [1440, 120, 30] });
+    await gathering().accept({ user: "walker", ...plan });
+    await gathering().confirm({ user: "john", ...plan, expectedAttendees: ["john", "walker"] });
+    await tick();
+    expect((await reminders("walker")).map((item) => item.message)).toEqual(["Reminder: Ski trip at Bus stop starts in 20 minutes"]);
+    await tick();
+    expect(await reminders("walker")).toHaveLength(1);
+  });
+
+  test("a choice made while proposed carries over when the organizer edits the time", async () => {
+    const plan = await confirmedFilmNight(600);
+    await reminding().setGatheringReminders({ user: "walker", gathering: plan.gathering, leadMinutes: [5] });
+    const { version } = await gathering().edit({
+      user: "john", gathering: plan.gathering, expectedVersion: plan.version, purpose: "movie", activity: "Film night", place: "Dorm lounge",
+      start: at(120), end: at(240),
+    });
+    await gathering().accept({ user: "walker", gathering: plan.gathering, version });
+    await gathering().confirm({ user: "john", gathering: plan.gathering, version, expectedAttendees: ["john", "walker"] });
+    now = new Date(now.getTime() + 60 * MINUTE);
+    await tick();
+    expect(await reminders("walker")).toEqual([]);
+    expect(await reminders("john")).toHaveLength(1);
+    now = new Date(now.getTime() + 55 * MINUTE);
+    await tick();
+    expect((await reminders("walker"))[0]!.message).toBe("Reminder: Film night at Dorm lounge starts in 5 minutes");
+  });
+
+  test("reminders can come weeks or days ahead for important gatherings", async () => {
+    const plan = await confirmedFilmNight(3 * 7 * 24 * 60); // three weeks away
+    await reminding().setGatheringReminders({ user: "walker", gathering: plan.gathering, leadMinutes: [2 * 7 * 24 * 60, 3 * 24 * 60] });
+    await reminding().setPreferences({ user: "john", leadMinutes: 4 * 7 * 24 * 60, timeZone: "UTC" });
+    await tick();
+    // John's 4-week default is already past when it is confirmed, so he is reminded right away with the real time left.
+    expect((await reminders("john")).map((item) => item.message)).toEqual(["Reminder: Film night at Dorm lounge starts in 3 weeks"]);
+    expect(await reminders("walker")).toEqual([]);
+    now = new Date(now.getTime() + 7 * 24 * 60 * MINUTE - MINUTE); // just over two weeks before
+    await tick();
+    expect(await reminders("walker")).toEqual([]);
+    now = new Date(now.getTime() + MINUTE); // two weeks before
+    await tick();
+    expect((await reminders("walker")).map((item) => item.message)).toEqual(["Reminder: Film night at Dorm lounge starts in 2 weeks"]);
+    now = new Date(now.getTime() + 11 * 24 * 60 * MINUTE); // three days before
+    await tick();
+    expect((await reminders("walker"))[0]!.message).toBe("Reminder: Film night at Dorm lounge starts in 3 days");
+    expect(await reminders("walker")).toHaveLength(2);
+  });
+
+  test("emails follow the same per-gathering times", async () => {
+    await verifiedEmail("walker", "walker@example.com");
+    const plan = await confirmedFilmNight(30 * 60);
+    await reminding().setGatheringReminders({ user: "walker", gathering: plan.gathering, leadMinutes: [1440] });
+    now = new Date(now.getTime() + 6 * 60 * MINUTE);
+    await tick();
+    expect((await contacting()._pendingEmails({ now })).emails.map((item) => item.subject)).toEqual(["Reminder: Film night starts in 1 day"]);
+  });
 });
 
 describe("reminder wording", () => {
@@ -188,7 +286,13 @@ describe("reminder wording", () => {
     expect(formatDuration(60)).toBe("1 hour");
     expect(formatDuration(90)).toBe("1 hour 30 minutes");
     expect(formatDuration(121)).toBe("2 hours 1 minute");
-    expect(formatDuration(1440)).toBe("24 hours");
+    expect(formatDuration(1440)).toBe("1 day");
+    expect(formatDuration(1440 + 4 * 60)).toBe("1 day 4 hours");
+    expect(formatDuration(3 * 1440)).toBe("3 days");
+    expect(formatDuration(10080)).toBe("1 week");
+    expect(formatDuration(4 * 10080)).toBe("4 weeks");
+    expect(formatDuration(10080 - 0.25)).toBe("1 week");
+    expect(formatDuration(2 * 1440 + 30)).toBe("2 days 1 hour");
   });
 
   test("says how soon, never a negative time", () => {

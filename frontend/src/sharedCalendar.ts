@@ -7,9 +7,35 @@ export type SharedSegment = {
   count: number; muted: boolean; proposal: CountInterval | null;
 };
 
-export function selectedOverlapCalendar(overlaps: { start: string; end: string }[], total: number): CalendarData {
-  const intervals = overlaps.map((interval) => ({ ...interval, availableCount: total }));
-  return { timeline: intervals, windows: intervals, total };
+/**
+ * Calendar data for a selected-member search. The server returns only times when everyone selected
+ * is free (other members' partial availability stays private). With `range`, the rest of the
+ * searched range (from the later of `from` and `now`) is filled as "not everyone free" (count 0),
+ * so it draws like zero availability in whole-group search instead of gray, which is reserved for
+ * times outside the filters or in the past.
+ */
+export function selectedOverlapCalendar(
+  overlaps: { start: string; end: string }[], total: number,
+  range?: { from: number; to: number; now: number },
+): CalendarData {
+  const windows = overlaps.map((interval) => ({ ...interval, availableCount: total }));
+  if (!range) return { timeline: windows, windows, total };
+  const lower = Math.max(range.from, range.now);
+  const timeline: CountInterval[] = [];
+  let cursor = lower;
+  const gap = (start: number, end: number) => {
+    if (end > start) timeline.push({ start: new Date(start).toISOString(), end: new Date(end).toISOString(), availableCount: 0 });
+  };
+  for (const interval of [...windows].sort((a, b) => Date.parse(a.start) - Date.parse(b.start))) {
+    const start = Math.max(Date.parse(interval.start), lower, cursor);
+    const end = Math.min(Date.parse(interval.end), range.to);
+    if (end <= start) continue;
+    gap(cursor, start);
+    timeline.push({ start: new Date(start).toISOString(), end: new Date(end).toISOString(), availableCount: total });
+    cursor = Math.max(cursor, end);
+  }
+  gap(cursor, range.to);
+  return { timeline, windows, total };
 }
 
 export function sharedDetails(data: CalendarData, segment: SharedSegment) {

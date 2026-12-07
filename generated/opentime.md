@@ -223,14 +223,19 @@ Defined in [Reminding](../design/concepts/Reminding.md), line 1.
 #### Actions
 
 - `setPreferences(user: User, leadMinutes: Number, timeZone: String) : returns ()`
-  - Refuses `INVALID_REMINDER`: Choose a reminder time between 1 minute and 24 hours.
-- `record(user: User, gathering: Gathering, version: Version) : returns (first: Flag)`
+  - Refuses `INVALID_REMINDER`: Choose a reminder time between 1 minute and 4 weeks.
+- `setGatheringReminders(user: User, gathering: Gathering, leadMinutes: LeadTimes) : returns (leadMinutes: LeadTimes)`
+  - Refuses `INVALID_REMINDER`: Choose up to three reminder times between 1 minute and 4 weeks, or no reminder.
+- `resetGatheringReminders(user: User, gathering: Gathering) : returns ()`
+- `record(user: User, gathering: Gathering, version: Version, leadMinutes: Number) : returns (first: Flag)`
 
 #### Queries
 
 - `_preferences(user: User) : one (leadMinutes: Number, timeZone: String)`
 - `_preferencesFor(users: UserSet) : one (preferences: ReminderPreferences)`
-- `_recorded(user: User, version: Version) : one (recorded: Flag)`
+- `_gatheringChoices(user: User) : one (choices: GatheringChoices)`
+- `_choicesFor(users: UserSet, gatherings: GatheringSet) : one (choices: GatheringChoices)`
+- `_recorded(user: User, version: Version, leadMinutes: Number) : one (recorded: Flag)`
 
 #### Instances
 
@@ -1835,6 +1840,147 @@ then
   RequestBoundary.respond (requestId, withdrawn: true)
 ```
 
+### OpenTime.Reminders.List
+
+Authored path: `OpenTime.Reminders.List`.
+- Covered by [Reminders composition](../design/compositions/Reminders.md), line 5.
+- Covered by [Reminders composition](../design/compositions/Reminders.md), line 8.
+
+```reaction
+when RequestBoundary.request (path: "/reminders/list", requestId, session)
+then
+  Authenticating.authenticate (session)
+```
+
+### OpenTime.Reminders.List#2
+
+Authored path: `OpenTime.Reminders.List`.
+- Covered by [Reminders composition](../design/compositions/Reminders.md), line 5.
+- Covered by [Reminders composition](../design/compositions/Reminders.md), line 8.
+
+```reaction
+when Authenticating.authenticate (session, user), asked by OpenTime.Reminders.List
+where
+  Reminding._preferences (user) has (leadMinutes)
+  Reminding._gatheringChoices (user) has (choices)
+  Contacting._contact (user) has (contact)
+  earlier, RequestBoundary.request (path: "/reminders/list", requestId, session)
+then
+  RequestBoundary.respond (choices, contact, defaultLeadMinutes: leadMinutes, requestId)
+```
+
+### OpenTime.Reminders.ResetForGathering
+
+Authored path: `OpenTime.Reminders.ResetForGathering`.
+- Covered by [Reminders composition](../design/compositions/Reminders.md), line 5.
+- Covered by [Reminders composition](../design/compositions/Reminders.md), line 10.
+
+```reaction
+when RequestBoundary.request (gathering, path: "/reminders/reset", requestId, session)
+then
+  Authenticating.authenticate (session)
+```
+
+### OpenTime.Reminders.ResetForGathering:invited#2
+
+Authored path: `OpenTime.Reminders.ResetForGathering`.
+- Covered by [Reminders composition](../design/compositions/Reminders.md), line 5.
+- Covered by [Reminders composition](../design/compositions/Reminders.md), line 10.
+
+```reaction
+when Authenticating.authenticate (session, user), asked by OpenTime.Reminders.ResetForGathering
+where
+  earlier, RequestBoundary.request (gathering, path: "/reminders/reset", requestId, session)
+  Gathering._visibleTo (gathering, user) has (allowed: true)
+then
+  Reminding.resetGatheringReminders (gathering, user)
+```
+
+### OpenTime.Reminders.ResetForGathering:invited#3
+
+Authored path: `OpenTime.Reminders.ResetForGathering`.
+- Covered by [Reminders composition](../design/compositions/Reminders.md), line 5.
+- Covered by [Reminders composition](../design/compositions/Reminders.md), line 10.
+
+```reaction
+when Reminding.resetGatheringReminders (gathering, user), asked by OpenTime.Reminders.ResetForGathering:invited#2
+where
+  earlier, RequestBoundary.request (gathering, path: "/reminders/reset", requestId, session)
+then
+  RequestBoundary.respond (requestId, reset: true)
+```
+
+### OpenTime.Reminders.ResetForGathering:not-invited#2
+
+Authored path: `OpenTime.Reminders.ResetForGathering`.
+- Covered by [Reminders composition](../design/compositions/Reminders.md), line 5.
+- Covered by [Reminders composition](../design/compositions/Reminders.md), line 10.
+
+```reaction
+when Authenticating.authenticate (session, user), asked by OpenTime.Reminders.ResetForGathering
+where
+  earlier, RequestBoundary.request (gathering, path: "/reminders/reset", requestId, session)
+  Gathering._visibleTo (gathering, user) has (allowed: false)
+then
+  RequestBoundary.respond (error: "GATHERING_FORBIDDEN", requestId)
+```
+
+### OpenTime.Reminders.SetForGathering
+
+Authored path: `OpenTime.Reminders.SetForGathering`.
+- Covered by [Reminders composition](../design/compositions/Reminders.md), line 5.
+- Covered by [Reminders composition](../design/compositions/Reminders.md), line 9.
+
+```reaction
+when RequestBoundary.request (gathering, leadMinutes, path: "/reminders/set", requestId, session)
+then
+  Authenticating.authenticate (session)
+```
+
+### OpenTime.Reminders.SetForGathering:invited#2
+
+Authored path: `OpenTime.Reminders.SetForGathering`.
+- Covered by [Reminders composition](../design/compositions/Reminders.md), line 5.
+- Covered by [Reminders composition](../design/compositions/Reminders.md), line 9.
+
+```reaction
+when Authenticating.authenticate (session, user), asked by OpenTime.Reminders.SetForGathering
+where
+  earlier, RequestBoundary.request (gathering, leadMinutes, path: "/reminders/set", requestId, session)
+  Gathering._visibleTo (gathering, user) has (allowed: true)
+then
+  Reminding.setGatheringReminders (gathering, leadMinutes, user)
+```
+
+### OpenTime.Reminders.SetForGathering:invited#3
+
+Authored path: `OpenTime.Reminders.SetForGathering`.
+- Covered by [Reminders composition](../design/compositions/Reminders.md), line 5.
+- Covered by [Reminders composition](../design/compositions/Reminders.md), line 9.
+
+```reaction
+when Reminding.setGatheringReminders (gathering, leadMinutes, user, result.leadMinutes: saved), asked by OpenTime.Reminders.SetForGathering:invited#2
+where
+  earlier, RequestBoundary.request (gathering, leadMinutes, path: "/reminders/set", requestId, session)
+then
+  RequestBoundary.respond (leadMinutes: saved, requestId)
+```
+
+### OpenTime.Reminders.SetForGathering:not-invited#2
+
+Authored path: `OpenTime.Reminders.SetForGathering`.
+- Covered by [Reminders composition](../design/compositions/Reminders.md), line 5.
+- Covered by [Reminders composition](../design/compositions/Reminders.md), line 9.
+
+```reaction
+when Authenticating.authenticate (session, user), asked by OpenTime.Reminders.SetForGathering
+where
+  earlier, RequestBoundary.request (gathering, leadMinutes, path: "/reminders/set", requestId, session)
+  Gathering._visibleTo (gathering, user) has (allowed: false)
+then
+  RequestBoundary.respond (error: "GATHERING_FORBIDDEN", requestId)
+```
+
 ### OpenTime.Settings.Get
 
 Authored path: `OpenTime.Settings.Get`.
@@ -2106,6 +2252,9 @@ not listed here have no explicit input contract.
 - `/openings/selected-overlap` — requires `session`, `group`, `invitees`, `from`, `to`, `duration`
 - `/openings/share-range` — requires `session`, `audiences`, `from`, `to`
 - `/openings/withdraw` — requires `session`, `opening`
+- `/reminders/list` — requires `session`
+- `/reminders/reset` — requires `session`, `gathering`
+- `/reminders/set` — requires `session`, `gathering`, `leadMinutes`
 - `/settings/email/reminders` — requires `session`, `enabled`
 - `/settings/email/remove` — requires `session`
 - `/settings/email/request` — requires `session`, `email`
