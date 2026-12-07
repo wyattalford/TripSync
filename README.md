@@ -88,6 +88,7 @@ For subsequent releases, repeat affected checks for sign-in/reload, group member
 - [Core user journey](design/core-user-journey.md)
 - [Development plan](design/development-plan.md) · [Design summary](design/design-summary.md)
 - [Visual design study](design/visual-design-study.md)
+- [User study task list](user-study/task-list.md) · [Summary of lessons](user-study/summary-of-lessons.md) · [Study 2 report](user-study/study-report-2.md)
 - [User study task list](user-study/task-list.md) · [Study report 1](user-study/study-report-1.md) · [Summary of lessons](user-study/summary-of-lessons.md)
 - [Mentor meetings](mentor-meetings/) · [Pitch deck](https://docs.google.com/presentation/d/18HX2CHjc31JB2Bg-s9xxSwk-Zex411e68c8fTyNOnxk/edit?usp=sharing)
 - [Earlier Alpha recording](https://drive.google.com/file/d/1GNy_hlNqsa6d0yTXKlV8FH6leV3036St/view?usp=sharing)
