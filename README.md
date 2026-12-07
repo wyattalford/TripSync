@@ -18,9 +18,9 @@ OpenTime helps friends find shared free time and turn it into confirmed plans, w
 Built with Vue/Vite, the course Sync Engine and HTTP adapter, and MongoDB. All seven designed concepts are implemented: Authenticating, Grouping, AvailabilitySharing, Gathering, Notifying, Reminding, and Contacting.
 
 - **Accounts and groups:** sign in, create or rename groups, invite by username or join link, search members, remove selected members, leave, and close groups. Invitations require explicit acceptance. Sessions expire after 30 minutes.
-- **Free time:** create purpose-free openings, share with all current groups or a chosen subset, and revise or withdraw them. Calendars show shared group names on your own openings. Search everyone or selected members and carry a shared interval into a proposal. Other people's individual openings stay private, and confirmed commitments are excluded from overlap results.
+- **Free time:** create purpose-free openings by dragging on the calendar (unsaved selections stay visible until saved) or entering exact times, share with all current groups or a chosen subset, and revise or withdraw them. Calendars show shared group names on your own openings. Search everyone or selected members and carry a shared interval into a proposal; for selected members, the calendar shows only times when all of you are free and says so. Other people's individual openings stay private, and confirmed commitments are excluded from overlap results. Clicking any date or time field opens its picker.
 - **Gatherings:** propose an activity, place, and time; select invitees; accept or decline; and confirm the exact accepted roster. Edits require fresh responses and reconfirmation. Pending invitees can join a confirmed plan; attendees can withdraw and organizers can cancel. A private availability warning flags commitments outside your current openings without changing attendance.
-- **Notifications and reminders:** linked notices, unread counts, and mark-all-read. Choose reminders from 1 minute to 24 hours before a gathering. Email is optional; add it at signup or in Settings, confirm a six-digit code, and toggle email reminders on or off. Unverified addresses receive no reminder emails; in-app reminders still work.
+- **Notifications and reminders:** linked notices, unread counts, and mark-all-read. Choose a default reminder from 1 minute to 4 weeks before a gathering (in minutes, hours, days, or weeks), and override it on any gathering's card with up to three times or no reminder. Each card also says whether and how you'll be reminded. Email is optional; add it at signup or in Settings, confirm a six-digit code, and toggle email reminders on or off. Unverified addresses receive no reminder emails; in-app reminders still work.
 
 ## Run locally
 
@@ -45,7 +45,7 @@ Start MongoDB with `bun run db:up` and keep the local `.env` configuration. Run 
 | `bun test tests/concepts` | Actions and queries of all seven concepts in isolation |
 | `bun test tests/compositions` | HTTP, sessions, authorization, and cross-concept flows with MongoDB |
 | `bun test tests/frontend` | Form, navigation, calendar, inbox, and settings logic |
-| `bun test tests/reminders.test.ts tests/mailer.test.ts` | Reminder worker and fake email provider; no real emails |
+| `bun test tests/reminders.test.ts tests/mailer.test.ts` | Reminder worker (default and per-gathering times) and fake email provider; no real emails |
 | `bun run check && bun run check:design` | Sync Engine, generated artifacts, design, and backend/Vue types |
 | `bun run build` | Production frontend build |
 
@@ -88,5 +88,6 @@ For subsequent releases, repeat affected checks for sign-in/reload, group member
 - [Core user journey](design/core-user-journey.md)
 - [Development plan](design/development-plan.md) · [Design summary](design/design-summary.md)
 - [Visual design study](design/visual-design-study.md)
+- [User study task list](user-study/task-list.md) · [Summary of lessons](user-study/summary-of-lessons.md)
 - [Mentor meetings](mentor-meetings/) · [Pitch deck](https://docs.google.com/presentation/d/18HX2CHjc31JB2Bg-s9xxSwk-Zex411e68c8fTyNOnxk/edit?usp=sharing)
 - [Earlier Alpha recording](https://drive.google.com/file/d/1GNy_hlNqsa6d0yTXKlV8FH6leV3036St/view?usp=sharing)

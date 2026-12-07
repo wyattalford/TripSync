@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
 import { api } from "./api.ts";
+import { reminderChoices } from "./reminderChoices.ts";
 import {
-  DEFAULT_LEAD_MINUTES, LEAD_PRESETS, browserTimeZone, formatLead, fromMinutes, isCode, isEmailAddress,
+  DEFAULT_LEAD_MINUTES, LEAD_PRESETS, LEAD_UNITS, browserTimeZone, formatLead, fromMinutes, isCode, isEmailAddress,
   leadError, settingsError, toMinutes, type LeadUnit,
 } from "./settings.ts";
 
@@ -85,7 +86,8 @@ async function saveReminders() {
     const result = await api.settings.reminders({ leadMinutes: chosenLead.value, timeZone: browserTimeZone() });
     if ("error" in result) { reminderError.value = settingsError("reminders", result.error); return; }
     applyLead(chosenLead.value);
-    reminderMessage.value = `Saved. You'll be reminded ${formatLead(chosenLead.value)} before each confirmed gathering.`;
+    reminderChoices.defaultLeadMinutes = chosenLead.value; // gathering cards show "(your default)"
+    reminderMessage.value = `Saved. Your default is now ${formatLead(chosenLead.value)} before.`;
   } catch {
     reminderError.value = settingsError("reminders", "NETWORK_ERROR");
   } finally {
@@ -122,6 +124,7 @@ async function confirmCode() {
     const result = await api.settings.email.verify({ code: codeInput.value.trim() });
     if ("error" in result) { emailError.value = settingsError("verify", result.error); return; }
     email.value = String(result.email);
+    reminderChoices.emailOn = emailReminders.value;
     pendingEmail.value = "";
     changingEmail.value = false;
     emailInput.value = "";
@@ -144,6 +147,7 @@ async function toggleEmailReminders() {
     const result = await api.settings.email.reminders({ enabled });
     if ("error" in result) { emailError.value = settingsError("email", result.error); return; }
     emailReminders.value = enabled;
+    reminderChoices.emailOn = Boolean(email.value) && enabled;
   } catch {
     emailError.value = settingsError("email", "NETWORK_ERROR");
   } finally {
@@ -159,6 +163,7 @@ async function removeEmail() {
     const result = await api.settings.email.remove();
     if ("error" in result) { emailError.value = settingsError("email", result.error); return; }
     email.value = "";
+    reminderChoices.emailOn = false;
     pendingEmail.value = "";
     changingEmail.value = false;
     emit("email-changed");
@@ -221,11 +226,10 @@ onUnmounted(() => { if (ticker) clearInterval(ticker); });
 
         <div v-if="selectedPreset === 'custom'" class="custom-lead">
           <label class="visually-hidden" for="lead-amount">Amount</label>
-          <input id="lead-amount" v-model.number="customAmount" type="number" inputmode="numeric" min="1" :max="customUnit === 'hours' ? 24 : 1440" step="1" :disabled="reminderBusy" :aria-invalid="!!chosenLeadError" />
+          <input id="lead-amount" v-model.number="customAmount" type="number" inputmode="numeric" min="1" :max="LEAD_UNITS.find((item) => item.unit === customUnit)?.max" step="1" :disabled="reminderBusy" :aria-invalid="!!chosenLeadError" />
           <label class="visually-hidden" for="lead-unit">Unit</label>
           <select id="lead-unit" v-model="customUnit" :disabled="reminderBusy">
-            <option value="minutes">minutes</option>
-            <option value="hours">hours</option>
+            <option v-for="item in LEAD_UNITS" :key="item.unit" :value="item.unit">{{ item.unit }}</option>
           </select>
           <span class="muted">before</span>
         </div>

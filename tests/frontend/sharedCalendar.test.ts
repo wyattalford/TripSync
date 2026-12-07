@@ -96,3 +96,57 @@ describe("shared calendar filters", () => {
     expect(sharedHighlight(data, secondDay.find((item) => item.start === Date.parse(end))!)).toBeNull();
   });
 });
+
+describe("selected-member calendar reads like the whole-group calendar", () => {
+  const day = new Date(2035, 0, 1);
+  const at = (hours: number, minutes = 0) => new Date(2035, 0, 1, hours, minutes).toISOString();
+  const ms = (hours: number) => Date.parse(at(hours));
+  // The server returned one shared time, 9-11, for three people; the search covered 0-23 and it is now 6:00.
+  const data = selectedOverlapCalendar([{ start: at(9), end: at(11) }], 3, { from: ms(0), to: ms(23), now: ms(6) });
+  const options = { from: -Infinity, to: Infinity, duration: null, everyone: false };
+  const segmentAt = (hours: number, segments = sharedDaySegments(data, day, options)) =>
+    segments.find((item) => item.start <= ms(hours) && item.end > ms(hours))!;
+
+  test("fills the searched range: shared times count everyone, other times count nobody", () => {
+    expect(data.timeline).toEqual([
+      { start: at(6), end: at(9), availableCount: 0 },
+      { start: at(9), end: at(11), availableCount: 3 },
+      { start: at(11), end: at(23), availableCount: 0 },
+    ]);
+    expect(data.windows).toEqual([{ start: at(9), end: at(11), availableCount: 3 }]);
+    expect(data.total).toBe(3);
+  });
+
+  test("times when not everyone selected is free look empty, not gray; only the past and filters are gray", () => {
+    expect(segmentAt(10)).toMatchObject({ count: 3, muted: false, proposal: { start: at(9), end: at(11), availableCount: 3 } });
+    expect(segmentAt(14)).toMatchObject({ count: 0, muted: false, proposal: null });
+    expect(segmentAt(7)).toMatchObject({ count: 0, muted: false });
+    expect(segmentAt(3).muted).toBe(true); // before "now": in the past
+    const filtered = sharedDaySegments(data, day, { ...options, from: ms(12), to: ms(20) });
+    expect(segmentAt(10, filtered).muted).toBe(true); // outside the chosen range
+    expect(segmentAt(14, filtered)).toMatchObject({ count: 0, muted: false });
+  });
+
+  test("with a minimum duration, empty times are filtered out exactly as in whole-group search", () => {
+    const withDuration = sharedDaySegments(data, day, { ...options, duration: 60 });
+    expect(segmentAt(14, withDuration).muted).toBe(true);
+    expect(segmentAt(10, withDuration)).toMatchObject({ count: 3, muted: false });
+  });
+
+  test("shared times are clipped to the searched range and the current time, and overlaps never repeat", () => {
+    const clipped = selectedOverlapCalendar(
+      [{ start: at(4), end: at(8) }, { start: at(7), end: at(10) }, { start: at(22), end: at(23, 30) }], 2,
+      { from: ms(0), to: ms(23), now: ms(5) },
+    );
+    expect(clipped.timeline).toEqual([
+      { start: at(5), end: at(8), availableCount: 2 },
+      { start: at(8), end: at(10), availableCount: 2 },
+      { start: at(10), end: at(22), availableCount: 0 },
+      { start: at(22), end: at(23), availableCount: 2 },
+    ]);
+  });
+
+  test("without a range, the original shared-times-only data is unchanged", () => {
+    expect(selectedOverlapCalendar([{ start: at(9), end: at(11) }], 3).timeline).toEqual([{ start: at(9), end: at(11), availableCount: 3 }]);
+  });
+});

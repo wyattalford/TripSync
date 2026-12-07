@@ -96,13 +96,13 @@ describe("OpenTime settings at the system boundary", () => {
     } });
   });
 
-  test("saves a reminder time between 1 minute and 24 hours and refuses anything else", async () => {
+  test("saves a reminder time between 1 minute and 4 weeks and refuses anything else", async () => {
     const api = handler();
     const walker = await account(api, "walker");
     expect(await json(api, "/settings/reminders", { leadMinutes: 15, timeZone: "America/Chicago" }, walker.cookie)).toEqual({ status: 200, body: { saved: true } });
     expect((await json(api, "/settings/get", {}, walker.cookie)).body).toMatchObject({ leadMinutes: 15, timeZone: "America/Chicago" });
     for (const body of [
-      { leadMinutes: 0, timeZone: "UTC" }, { leadMinutes: 1441, timeZone: "UTC" }, { leadMinutes: 2.5, timeZone: "UTC" },
+      { leadMinutes: 0, timeZone: "UTC" }, { leadMinutes: 40321, timeZone: "UTC" }, { leadMinutes: 2.5, timeZone: "UTC" },
       { leadMinutes: 30, timeZone: "Nowhere/City" }, { leadMinutes: "30", timeZone: "UTC" }, { leadMinutes: 30 },
     ]) {
       expect({ body, status: (await api(post("/settings/reminders", body, walker.cookie))).status }).toEqual({ body, status: 400 });

@@ -9,6 +9,8 @@ import NoticesPanel from "./NoticesPanel.vue";
 import AppHeader from "./AppHeader.vue";
 import { parseDestination, unreadCount, type NoticeSummary } from "./notices.ts";
 import SettingsPanel from "./SettingsPanel.vue";
+import GatheringReminder from "./GatheringReminder.vue";
+import { resetReminderChoices } from "./reminderChoices.ts";
 import { sectionFromLocation as sectionForUrl, sectionHref, type Section } from "./nav.ts";
 import { onSessionEnded } from "./session.ts";
 import { addDays, parseLocalOpeningTime, type CalendarSelection } from "./calendar.ts";
@@ -575,6 +577,7 @@ async function refreshGroups() {
 }
 
 function clearAccount() {
+  resetReminderChoices();
   currentUsername.value = "";
   currentUser.value = "";
   verificationNotice.value = "";
@@ -845,7 +848,7 @@ onUnmounted(() => {
         </div>
         <div v-show="activeSection === 'openings'" class="opening-layout" id="section-openings">
           <p v-if="message && !openingEditorOpen" class="notice" :class="messageKind" role="status">{{ message }}</p>
-          <WeeklyCalendar :openings="openings" :groups="groups" :busy="busy" @select="selectOpenings" @edit="editOpening" @error="showMessage($event, 'error')" @share-all="openBulkSharing" />
+          <WeeklyCalendar :openings="openings" :groups="groups" :busy="busy" :drafts="openingEditorOpen && !openingId ? openingDrafts : []" @select="selectOpenings" @edit="editOpening" @error="showMessage($event, 'error')" @share-all="openBulkSharing" />
           <section v-if="bulkSharingOpen" id="bulk-sharing" class="status-panel opening-editor">
             <h3>Share openings with groups</h3>
             <p>Add selected groups without changing existing shares. Ended openings are excluded; openings crossing a week boundary are shared in full.</p>
@@ -952,6 +955,10 @@ onUnmounted(() => {
                 <p>{{ gathering.purpose }} · {{ gathering.place }}</p>
                 <p>{{ localTime(gathering.start) }} – {{ localTime(gathering.end) }}</p>
                 <p>Your response: {{ gathering.myResponse.toLowerCase() }}</p>
+                <GatheringReminder
+                  v-if="(gathering.status === 'PROPOSED' || gathering.status === 'CONFIRMED') && gathering.myResponse !== 'DECLINED' && gathering.myResponse !== 'WITHDRAWN' && new Date(gathering.start) > new Date()"
+                  :gathering="gathering.gathering" :status="gathering.status" :my-response="gathering.myResponse"
+                />
                 <p v-if="gathering.reviewNeeded" class="availability-warning"><strong>Outside your current openings.</strong> You are still committed to this gathering. You can keep the plan, update your free time, or {{ gathering.organizer === currentUser ? 'edit or cancel the gathering' : 'withdraw' }}.</p>
                 <p>Accepted: {{ gathering.accepted.map((member) => memberName(gathering.context, member)).join(', ') }}</p>
                 <p>Pending: {{ gathering.pending.length }} · Declined: {{ gathering.declined.length }}</p>

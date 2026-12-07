@@ -568,13 +568,16 @@ queries
 ```text
 concept Reminding
 
-purpose help attendees remember confirmed plans shortly before they start
+purpose help attendees remember confirmed plans shortly before they start,
+  as early and as often as each plan matters to them
 
-principle each user chooses how long before a gathering they want to be
-  reminded, from 1 minute to 24 hours (1 hour by default). Each confirmed
-  version of a gathering they attend produces one reminder at that time.
-  Editing a gathering creates a new version with its own reminder, and a
-  changed lead time applies to reminders not yet sent.
+principle each user chooses a default reminder time, from 1 minute to
+  4 weeks (1 hour by default). Because events differ in importance, a user
+  can override it for one gathering: up to three times (such as a week, a
+  day, and an hour before) or no reminder, and can return to the default. The choice
+  is personal. Each confirmed version of a gathering they attend produces
+  one reminder at each chosen time. Editing a gathering creates a new
+  version with its own reminders, and the person's choice carries over.
 
 types
   external User
@@ -587,39 +590,69 @@ state
     a leadMinutes Number
     a timeZone String
 
+  a set of Choices with
+    a user User
+    a gathering Gathering
+    a leadMinutes set of Number
+    unique user and gathering
+
   a set of Reminders with
     a user User
     a gathering Gathering
     a version Version
+    a leadMinutes Number
     a sentAt DateTime
-    unique user and version
+    unique user and version and leadMinutes
 
 actions
   setPreferences (user: User, leadMinutes: Number, timeZone: String) : return ()
-    where leadMinutes is a whole number from 1 to 1440
+    where leadMinutes is a whole number from 1 to 40320 (4 weeks)
       and timeZone is a known time zone
     then
       save leadMinutes and timeZone for user
       return
 
-  record (user: User, gathering: Gathering, version: Version)
-    : return (first: Flag)
+  setGatheringReminders (user: User, gathering: Gathering,
+    leadMinutes: set of Number) : return (leadMinutes: set of Number)
+    where leadMinutes has at most three distinct whole numbers,
+      each from 1 to 40320 (4 weeks)
     then
-      if a reminder for user and version exists, return first = false
+      save them, longest first, as user's choice for gathering;
+        an empty set means no reminder
+      return leadMinutes
+
+  resetGatheringReminders (user: User, gathering: Gathering) : return ()
+    then
+      remove user's choice for gathering so the default applies
+      return
+
+  record (user: User, gathering: Gathering, version: Version,
+    leadMinutes: Number) : return (first: Flag)
+    then
+      if a reminder for user, version, and leadMinutes exists,
+        return first = false
       otherwise add one with sentAt now and return first = true
 
 queries
   _preferences (user: User) : one (leadMinutes: Number, timeZone: String)
-    Returns the user's choice, or 60 minutes in America/New_York.
+    Returns the user's default, or 60 minutes in America/New_York.
 
   _preferencesFor (users: set of User) : one (preferences: set of Preference)
-    Returns each supplied user's choice, with defaults when unset.
+    Returns each supplied user's default, with defaults when unset.
 
-  _recorded (user: User, version: Version) : one (recorded: Flag)
-    Answers whether the reminder was already sent.
+  _gatheringChoices (user: User) : one (choices: set of Choice)
+    Returns the user's own per-gathering choices.
+
+  _choicesFor (users: set of User, gatherings: set of Gathering)
+    : one (choices: set of Choice)
+    Returns those users' choices for those gatherings. Internal to reminders.
+
+  _recorded (user: User, version: Version, leadMinutes: Number)
+    : one (recorded: Flag)
+    Answers whether the reminder at that time was already sent.
 ```
 
-**Notes.** Reminding never reads Gathering's state. A reaction supplies the confirmed gatherings and attendees (below). Recording per version means editing a confirmed gathering's time, then reconfirming, produces a fresh reminder, while cancelled, withdrawn, or merely proposed gatherings produce none. The time zone is the browser's, saved with the lead time, so emailed times read in local time.
+**Notes.** Reminding never reads Gathering's state. A reaction supplies the confirmed gatherings and attendees (below), and the Reminders composition checks with Gathering that a person is invited before saving their choice. Per-gathering times answer user feedback that events differ in importance: someone can ask for a week's, a day's, and an hour's notice before a trip, and none for a quick coffee, without changing their default. A second round of feedback asked for longer notice for important events, so times range up to 4 weeks, entered in minutes, hours, days, or weeks, and long reminders read in days and weeks ("starts in 2 weeks", "starts in 1 day 4 hours"). A choice is keyed by gathering rather than version, so it survives the organizer's edits; recording per version and time means an edited, reconfirmed gathering produces fresh reminders, while cancelled, withdrawn, or merely proposed gatherings produce none. A choice can be made while a gathering is still proposed and takes effect once it is confirmed. Reminders recorded before per-gathering times existed count as already sent for every time. The time zone is the browser's, saved with the default, so emailed times read in local time.
 
 ## Contacting
 
@@ -731,17 +764,21 @@ Which gatherings produce a reminder:
 
 | Situation | Reminder? |
 | --- | --- |
-| Confirmed gathering the person attends, including the organizer | Yes, at their lead time before the start |
+| Confirmed gathering the person attends, including the organizer | Yes, at their default time before the start |
+| They chose their own times for this gathering (up to three) | Yes, once at each chosen time, instead of the default |
+| They chose "No reminder" for this gathering | No, for them only; other attendees are unaffected |
+| They chose "Use my default" again | Yes, at their default time |
+| Several of their times fall due together (e.g. confirmed late) | One reminder, not a burst; all those times count as sent |
 | Accepted a proposal that is not confirmed yet | No; a proposal is not a commitment until confirmed |
 | Joined a confirmed gathering late | Yes |
 | Withdrew, gathering was cancelled, or was never confirmed | No |
 | Confirmed with less time left than the person's lead time | Yes, on the next check, saying the real time left ("starts in 20 minutes") |
 | Gathering already started | No |
-| Organizer edits the time and reconfirms | Yes, a new reminder for the new version; the earlier reminder is not repeated |
-| Person changes their lead time after a reminder was sent | No second reminder for that version; the new time applies to later reminders |
+| Organizer edits the time and reconfirms | Yes, new reminders for the new version at the person's same chosen times; earlier reminders are not repeated |
+| Person changes their times after a reminder was sent | A time already sent for that version is not sent again; newly added times that are still ahead are |
 | Server was down at the reminder time | Sent when it is back, if the gathering has not started |
 
-The worker checks every 15 seconds, so a reminder arrives within about 15 seconds of its time. Without a saved choice, the lead time is 1 hour and emailed times use America/New_York; saving a reminder time also saves the browser's time zone.
+The worker checks every 15 seconds, so a reminder arrives within about 15 seconds of its time. Without a saved default, the lead time is 1 hour and emailed times use America/New_York; saving a default also saves the browser's time zone. Per-gathering times are set from the gathering's card and follow the same email rules as default reminders. Each upcoming gathering card states whether and how its reminder will arrive ("Reminders start once this plan is confirmed", "Reminders start if you join this plan", or "You'll get it in Notifications" with or without "and by email"), so people can tell a reminder that is not due yet from one that will never come.
 
 ## Essential Reactions
 
@@ -853,6 +890,8 @@ then
 The authenticated requester chooses at least one distinct other current group member. The read coordinator checks the requester's and selected members' membership before reading shared openings and commitments. It automatically includes the requester and intersects only those members’ usable time. The response contains common intervals and has no partial fallback. A proposal started from a result preselects those invitees, who still choose whether to accept.
 
 This lets someone plan with specific friends even when the largest available subset would omit them. A pair search can reveal when another member has shared an opening within the requester’s own shared time. The opening editor describes that disclosure, and the endpoint returns neither individual openings nor reasons for unavailability.
+
+The response deliberately has no per-member counts. With counts, choosing one other person would reveal their whole shared schedule, including times when the requester is not free; returning only common intervals limits disclosure to the requester's own free time. User testing showed the cost of this choice: the calendar drew every non-common time gray, the same gray that means "filtered out or in the past" in whole-group search, so a participant thought the calendar was broken. The calendar now keeps the same privacy and reads like whole-group search: within the searched range, times when everyone selected is free use the "everyone available" teal, other times look empty like "no one free", and gray again means only "outside the filters or in the past". A notice above the calendar names who is included and says that only times when all of them are free are shown, and the legend reads "All of you are free", "Not all of you are free", and "Filtered out". This is a presentation change only; the endpoint and its response are unchanged.
 
 ### Propose a gathering
 
@@ -1151,22 +1190,43 @@ then
 when
   the reminder clock ticks at now
 where
-  Gathering._startingBetween(now, now + 24 hours) returns gathering,
+  Gathering._startingBetween(now, now + 4 weeks) returns gathering,
     version, activity, place, start, and attendees
-  Reminding._preferencesFor(attendees) returns each attendee's
+  Reminding._preferencesFor(attendees) returns each attendee's default
     leadMinutes and timeZone
-  for an attendee, now is at least start - leadMinutes
-  Reminding._recorded(attendee, version) returns recorded = false
+  Reminding._choicesFor(attendees, gatherings) returns their
+    per-gathering choices
+  an attendee's times are their choice for gathering if any, else
+    their default; due times are those with now at least start - time
+  Reminding._recorded(attendee, version, time) returns recorded = false
+    for at least one due time
 then
-  Notifying.notify(attendee, sourceKey = "reminder:" + version,
+  Notifying.notify(attendee, sourceKey = "reminder:" + version + ":"
+      + the shortest unsent due time,
     message = "Reminder: " + activity + " at " + place + " starts in ...",
     destination = the application path for gathering)
-  Contacting.sendToUser(attendee, sourceKey = "reminder:" + version,
+  Contacting.sendToUser(attendee, the same sourceKey,
     subject and text with the start in the attendee's time zone)
-  Reminding.record(attendee, gathering, version)
+  Reminding.record(attendee, gathering, version, time)
+    for each unsent due time
 ```
 
-**Notes.** Every step is idempotent by source key or version, so a missed or repeated tick never duplicates a reminder. A gathering confirmed inside someone's lead time is reminded on the next tick with the real time remaining. Late joiners are attendees and are reminded; people who withdrew, proposals, cancelled gatherings, and gatherings that already started are not.
+**Notes.** Every step is idempotent by source key or by version and time, so a missed or repeated tick never duplicates a reminder. When several of a person's times are due at once, for example because the gathering was confirmed late, they get one reminder with the real time remaining, and all those times are recorded. An empty choice gives no due times, so that person is not reminded. Late joiners are attendees and are reminded; people who withdrew, proposals, cancelled gatherings, and gatherings that already started are not.
+
+### Choose reminder times for one gathering
+
+```text
+when
+  Requesting.setGatheringReminders(session, gathering, leadMinutes)
+  and Authenticating.authenticate(session) returns user
+    within that request's flow
+where
+  Gathering._visibleTo(user, gathering) returns allowed = true
+then
+  Reminding.setGatheringReminders(user, gathering, leadMinutes)
+```
+
+**Notes.** Only the organizer and invitees of the current version may set reminders for a gathering; anyone else is refused with GATHERING_FORBIDDEN, and nothing is saved. Returning to the default follows the same check and invokes `Reminding.resetGatheringReminders(user, gathering)`. Listing returns the user's default and their own choices only, so nobody sees another person's reminder times.
 
 ### Manage reminder and email settings
 
@@ -1183,7 +1243,7 @@ then
 
 ## Roles of the Concepts
 
-Authenticating identifies the account responsible for each request. Grouping establishes which people belong to a planning audience. AvailabilitySharing records when invitations would be welcome, while Gathering records responses and definite commitments. This separation lets a person change their openings without rewriting a confirmed plan. Notifying draws attention to invitations and changes without deciding what anyone has accepted. Reminding decides when each attendee should be reminded of a confirmed plan, and Contacting delivers those reminders by email only to addresses people have verified.
+Authenticating identifies the account responsible for each request. Grouping establishes which people belong to a planning audience. AvailabilitySharing records when invitations would be welcome, while Gathering records responses and definite commitments. This separation lets a person change their openings without rewriting a confirmed plan. Notifying draws attention to invitations and changes without deciding what anyone has accepted. Reminding decides when each attendee should be reminded of a confirmed plan, by default or at times they chose for that plan, and Contacting delivers those reminders by email only to addresses people have verified.
 
 All external User types are bound to Authenticating's User. AvailabilitySharing's Audience and Gathering's Context are bound to Grouping's Group. These are identities, not objects whose fields another concept may read. Reactions retrieve the necessary facts through each concept's queries and pass values through its actions. Group overlaps combine authorized openings with confirmed commitments showing complete-group intervals first, then the best partial-group intervals with counts and unavailable members if no complete-group time exists. Confirmation, withdrawal, and cancellation change these calculated overlaps without deleting or copying opening records.
 
