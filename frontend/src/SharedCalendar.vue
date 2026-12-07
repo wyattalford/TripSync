@@ -3,6 +3,7 @@ import { computed, nextTick, ref, watch } from "vue";
 import { api } from "./api.ts";
 import { addDays, isToday, parseLocalOpeningTime, selectedIntervals, startOfWeek } from "./calendar.ts";
 import { selectedOverlapCalendar, sharedDaySegments, sharedDetails, sharedHighlight, type CalendarData, type CountInterval, type SharedSegment } from "./sharedCalendar.ts";
+import { summarizeNames } from "./names.ts";
 
 const props = defineProps<{ groups: { group: string; name: string; membership: string }[]; currentUser: string; busy: boolean; active: boolean }>();
 const emit = defineEmits<{ propose: [group: string, interval: CountInterval, invitees: string[]] }>();
@@ -28,10 +29,9 @@ const slots = Array.from({ length: 48 }, (_, index) => index);
 const transitionSlots = computed(() => days.value.map((_, day) => slots.map((slot) => !selectedIntervals(week.value, day, day, slot, slot))));
 const weekLabel = computed(() => `${days.value[0]!.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} – ${days.value[6]!.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`);
 const minutes = computed(() => duration.value === "" ? null : Number(duration.value));
-/** "you, walker and eli": who a selected-member search covers, for the notice above the calendar. */
 const selectedNames = computed(() => {
   const names = ["you", ...invitees.value.map((user) => members.value?.find((member) => member.user === user)?.username ?? "a former member")];
-  return names.length <= 2 ? names.join(" and ") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+  return summarizeNames(names);
 });
 const selectedReady = computed(() => scope.value !== "selected" || (
   members.value !== null && invitees.value.length > 0

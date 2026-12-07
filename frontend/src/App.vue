@@ -14,6 +14,7 @@ import { resetReminderChoices } from "./reminderChoices.ts";
 import { sectionFromLocation as sectionForUrl, sectionHref, type Section } from "./nav.ts";
 import { onSessionEnded } from "./session.ts";
 import { addDays, parseLocalOpeningTime, type CalendarSelection } from "./calendar.ts";
+import { NAME_SUMMARY_LIMIT, summarizeNames } from "./names.ts";
 
 type GroupSummary = { group: string; name: string; owner: string; membership: string; memberCount: number };
 type Opening = { opening: string; start: string; end: string; audiences: string[] };
@@ -960,7 +961,11 @@ onUnmounted(() => {
                   :gathering="gathering.gathering" :status="gathering.status" :my-response="gathering.myResponse"
                 />
                 <p v-if="gathering.reviewNeeded" class="availability-warning"><strong>Outside your current openings.</strong> You are still committed to this gathering. You can keep the plan, update your free time, or {{ gathering.organizer === currentUser ? 'edit or cancel the gathering' : 'withdraw' }}.</p>
-                <p>Accepted: {{ gathering.accepted.map((member) => memberName(gathering.context, member)).join(', ') }}</p>
+                <p>Accepted: {{ summarizeNames(gathering.accepted.map((member) => memberName(gathering.context, member))) }}</p>
+                <details v-if="gathering.accepted.length > NAME_SUMMARY_LIMIT">
+                  <summary>Show all accepted people ({{ gathering.accepted.length }})</summary>
+                  <ul><li v-for="member in gathering.accepted" :key="member">{{ memberName(gathering.context, member) }}</li></ul>
+                </details>
                 <p>Pending: {{ gathering.pending.length }} · Declined: {{ gathering.declined.length }}</p>
                 <p v-if="gathering.status === 'CANCELLED'">This gathering was cancelled. Responses and earlier versions remain on record.</p>
                 <div v-if="(gathering.status === 'PROPOSED' || gathering.status === 'CONFIRMED') && gathering.organizer !== currentUser && new Date(gathering.start) > new Date()" class="button-row">

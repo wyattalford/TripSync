@@ -1,6 +1,17 @@
 import { describe, expect, test } from "bun:test";
 import { availabilityCalendar } from "../../src/overlap.ts";
 import { selectedOverlapCalendar, sharedDaySegments, sharedDetails, sharedHighlight } from "../../frontend/src/sharedCalendar.ts";
+import { summarizeNames } from "../../frontend/src/names.ts";
+
+test("summarizes at most ten names and counts the rest", () => {
+  expect(summarizeNames([])).toBe("");
+  expect(summarizeNames(["you"])).toBe("you");
+  expect(summarizeNames(["you", "Alex"])).toBe("you and Alex");
+  const names = ["you", ...Array.from({ length: 10 }, (_, index) => `person${index + 1}`)];
+  expect(summarizeNames(names.slice(0, 10))).toBe(`you, ${names.slice(1, 9).join(", ")} and person9`);
+  expect(summarizeNames(names)).toBe(`you, ${names.slice(1, 10).join(", ")} and 1 other`);
+  expect(summarizeNames([...names, "person11"])).toEndWith("and 2 others");
+});
 
 describe("shared calendar filters", () => {
   const day = new Date(2035, 0, 1);
