@@ -10,10 +10,12 @@ import AppHeader from "./AppHeader.vue";
 import { parseDestination, unreadCount, type NoticeSummary } from "./notices.ts";
 import SettingsPanel from "./SettingsPanel.vue";
 import GatheringReminder from "./GatheringReminder.vue";
+import TimePickerCalendar from "./TimePickerCalendar.vue";
 import { resetReminderChoices } from "./reminderChoices.ts";
 import { sectionFromLocation as sectionForUrl, sectionHref, type Section } from "./nav.ts";
 import { onSessionEnded } from "./session.ts";
 import { addDays, parseLocalOpeningTime, type CalendarSelection } from "./calendar.ts";
+import { WEEKDAYS, describeRepeat, draftWeekdays, latestRepeatDate, repeatWeekly, toDateInput } from "./repeat.ts";
 import { NAME_SUMMARY_LIMIT, summarizeNames } from "./names.ts";
 
 type GroupSummary = { group: string; name: string; owner: string; membership: string; memberCount: number };
@@ -57,6 +59,30 @@ const openingEnd = ref("");
 const openingAudiences = ref<string[]>([]);
 const openingEditorOpen = ref(false);
 const openingDrafts = ref<CalendarSelection[]>([]);
+// "Repeat on": weekly on chosen days until a date (up to a year), saved as ordinary dated openings.
+const repeatOn = ref(false);
+const repeatDays = ref<number[]>([]);
+const repeatUntil = ref("");
+const repeatPreview = computed(() => repeatOn.value && !openingId.value ? repeatWeekly(openingDrafts.value, repeatDays.value, repeatUntil.value, new Date()) : null);
+const calendarDrafts = computed(() => !openingEditorOpen.value || openingId.value ? [] : repeatPreview.value && !repeatPreview.value.error ? repeatPreview.value.ranges : openingDrafts.value);
+function toggleRepeat(enabled: boolean) {
+  repeatOn.value = enabled;
+  if (!enabled) return;
+  if (!repeatDays.value.length) repeatDays.value = draftWeekdays(openingDrafts.value);
+  if (!repeatUntil.value) {
+    const first = openingDrafts.value.map((draft) => draft.start).filter(Boolean).sort()[0];
+    const base = first ? new Date(first) : new Date();
+    const fourWeeks = toDateInput(new Date(base.getFullYear(), base.getMonth(), base.getDate() + 27));
+    repeatUntil.value = fourWeeks < latestRepeatDate(new Date()) ? fourWeeks : latestRepeatDate(new Date());
+  }
+}
+function toggleRepeatDay(day: number) {
+  repeatDays.value = repeatDays.value.includes(day) ? repeatDays.value.filter((item) => item !== day) : [...repeatDays.value, day].sort();
+}
+function listDates(ranges: { start: string }[]) {
+  const shown = ranges.slice(0, 5).map((range) => new Date(range.start).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }));
+  return ranges.length > 5 ? `${shown.join(", ")} and ${ranges.length - 5} more` : shown.join(", ");
+}
 const bulkSharingOpen = ref(false);
 const bulkSharingWeek = ref<Date | null>(null);
 const bulkSharingScope = ref<"all" | "week">("all");
@@ -466,6 +492,9 @@ function resetOpeningForm() {
   openingEnd.value = "";
   openingAudiences.value = [];
   openingDrafts.value = [];
+  repeatOn.value = false;
+  repeatDays.value = [];
+  repeatUntil.value = "";
 }
 
 async function editOpening(opening: Opening) {
@@ -496,7 +525,29 @@ function addOpeningManually() {
   openingEditorOpen.value = true;
 }
 
+async function saveRepeatedOpenings() {
+  const preview = repeatPreview.value;
+  if (!preview || preview.error) return showMessage(preview?.error || "Choose the days and end date to repeat on.", "error");
+  const ranges = preview.ranges.map(({ start, end }) => ({ start: parseLocalOpeningTime(start)!, end: parseLocalOpeningTime(end)! }));
+  if (ranges.some(({ start, end }) => !start || !end)) return showMessage("Some repeated times fall in a daylight saving change. Adjust the times and try again.", "error");
+  busy.value = true;
+  try {
+    const result = await api.openings["create-many"]({ ranges, audiences: openingAudiences.value });
+    if ("error" in result) return showMessage(openingError(result.error), "error");
+    const skipped = result.skipped as { start: string; end: string }[];
+    resetOpeningForm();
+    await refreshOpenings();
+    const created = Number(result.created);
+    const saved = `${created} opening${created === 1 ? "" : "s"} saved.`;
+    showMessage(skipped.length ? `${saved} Skipped ${skipped.length} that overlap your existing openings: ${listDates(skipped)}.` : saved, skipped.length ? "error" : "success");
+  } catch {
+    await refreshOpenings();
+    showMessage("OpenTime could not reach the server. Check your calendar before retrying.", "error");
+  } finally { busy.value = false; }
+}
+
 async function saveOpening() {
+  if (!openingId.value && repeatOn.value) return saveRepeatedOpenings();
   if (!openingId.value) {
     const ranges = openingDrafts.value.map(({ start, end }) => ({ start: parseLocalOpeningTime(start), end: parseLocalOpeningTime(end) }));
     if (!ranges.length || ranges.some(({ start, end }) => !start || !end || start >= end || new Date(end) <= new Date())) {
@@ -849,7 +900,7 @@ onUnmounted(() => {
         </div>
         <div v-show="activeSection === 'openings'" class="opening-layout" id="section-openings">
           <p v-if="message && !openingEditorOpen" class="notice" :class="messageKind" role="status">{{ message }}</p>
-          <WeeklyCalendar :openings="openings" :groups="groups" :busy="busy" :drafts="openingEditorOpen && !openingId ? openingDrafts : []" @select="selectOpenings" @edit="editOpening" @error="showMessage($event, 'error')" @share-all="openBulkSharing" />
+          <WeeklyCalendar :openings="openings" :groups="groups" :busy="busy" :drafts="calendarDrafts" @select="selectOpenings" @edit="editOpening" @error="showMessage($event, 'error')" @share-all="openBulkSharing" />
           <section v-if="bulkSharingOpen" id="bulk-sharing" class="status-panel opening-editor">
             <h3>Share openings with groups</h3>
             <p>Add selected groups without changing existing shares. Ended openings are excluded; openings crossing a week boundary are shared in full.</p>
@@ -894,6 +945,19 @@ onUnmounted(() => {
                   <button v-if="openingDrafts.length > 1" type="button" class="secondary" :disabled="busy" @click="openingDrafts.splice(index, 1)">Remove opening {{ index + 1 }}</button>
                 </div>
               </div>
+              <fieldset v-if="!openingId" class="group-choices repeat-choices">
+                <legend>Repeat</legend>
+                <label class="check-row"><input type="checkbox" :checked="repeatOn" :disabled="busy" @change="toggleRepeat(($event.target as HTMLInputElement).checked)" />Repeat weekly</label>
+                <template v-if="repeatOn">
+                  <div class="repeat-days" role="group" aria-label="Repeat on">
+                    <span class="repeat-label">Repeat on</span>
+                    <button v-for="day in [1, 2, 3, 4, 5, 6, 0]" :key="day" type="button" class="repeat-day" :aria-pressed="repeatDays.includes(day)" :disabled="busy" @click="toggleRepeatDay(day)">{{ WEEKDAYS[day] }}</button>
+                  </div>
+                  <label class="repeat-until">Until <input v-model="repeatUntil" type="date" :min="openingDrafts.map((draft) => draft.start.slice(0, 10)).filter(Boolean).sort()[0]" :max="latestRepeatDate(new Date())" :disabled="busy" required /></label>
+                  <p v-if="repeatPreview?.error" class="field-error" role="alert">{{ repeatPreview.error }}</p>
+                  <p v-else-if="repeatPreview" class="field-hint">{{ describeRepeat(repeatDays, repeatUntil) }} · {{ repeatPreview.ranges.length }} opening{{ repeatPreview.ranges.length === 1 ? "" : "s" }}. Each date is saved as its own opening you can change later.</p>
+                </template>
+              </fieldset>
               <fieldset v-if="!selectedOpeningEnded" class="group-choices">
                 <legend>Share with groups</legend>
                 <p v-if="shareableGroups.length === 0">Join a group to share this opening. You can save it privately now.</p>
@@ -906,7 +970,7 @@ onUnmounted(() => {
                 <p v-if="shareableGroups.length" class="field-hint">Only selected groups can use this free time. Members can include you in smaller searches and infer when your shared time overlaps theirs. New groups are not added automatically.</p>
               </fieldset>
               <div class="button-row">
-                <button v-if="!selectedOpeningEnded" type="submit" :disabled="busy">{{ openingId ? "Save changes" : `Save ${openingDrafts.length === 1 ? "opening" : "openings"}` }}</button>
+                <button v-if="!selectedOpeningEnded" type="submit" :disabled="busy">{{ openingId ? "Save changes" : repeatOn && repeatPreview && !repeatPreview.error ? `Save ${repeatPreview.ranges.length} opening${repeatPreview.ranges.length === 1 ? "" : "s"}` : `Save ${openingDrafts.length === 1 ? "opening" : "openings"}` }}</button>
                 <button v-if="openingId" type="button" class="secondary" :disabled="busy" @click="withdrawOpening(openingId)">Withdraw opening</button>
                 <button type="button" class="secondary" :disabled="busy" @click="resetOpeningForm">Cancel</button>
               </div>
@@ -944,6 +1008,7 @@ onUnmounted(() => {
                 <div><label for="proposal-start">From</label><input id="proposal-start" v-model="proposalStart" type="datetime-local" :disabled="busy" required /></div>
                 <div><label for="proposal-end">Until</label><input id="proposal-end" v-model="proposalEnd" type="datetime-local" :disabled="busy" required /></div>
               </div>
+              <TimePickerCalendar v-model:start="proposalStart" v-model:end="proposalEnd" :group="proposalGroup" :invitees="proposalInvitees" :busy="busy" label="Pick the gathering time" />
               <button type="submit" :disabled="busy">Send proposal</button>
             </form>
           </section>
@@ -1016,6 +1081,7 @@ onUnmounted(() => {
               <div><label for="edit-start">From</label><input id="edit-start" v-model="editStart" type="datetime-local" :disabled="busy" required /></div>
               <div><label for="edit-end">Until</label><input id="edit-end" v-model="editEnd" type="datetime-local" :disabled="busy" required /></div>
             </div>
+            <TimePickerCalendar v-if="editingGathering" v-model:start="editStart" v-model:end="editEnd" :group="editingGathering.context" :invitees="editingGathering.invitees" :busy="busy" label="Pick the new gathering time" />
             <div class="button-row"><button type="submit" :disabled="busy">Save new version</button><button type="button" class="secondary" :disabled="busy" @click="cancelGatheringEdit">Cancel edit</button></div>
           </form>
         </section>
@@ -1027,4 +1093,13 @@ onUnmounted(() => {
 
 <style scoped>
 .availability-warning { padding: .75rem; border-left: .25rem solid #b88625; border-radius: .25rem; background: #fff4d8; color: #594512; }
+/* "Repeat on" day toggles in the free-time review form (visual design study colors). */
+.repeat-days { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .5rem 0; }
+.repeat-label { margin-right: .25rem; font-weight: 700; }
+.repeat-day { min-width: 2.9rem; min-height: 2.5rem; margin: 0; padding: .3rem .6rem; border: 1px solid #cbd9d4; border-radius: 999px; background: #fff; color: #172f35; font-weight: 700; }
+.repeat-day:hover:not(:disabled) { background: #f3f7f4; }
+.repeat-day[aria-pressed="true"] { border-color: #0d6055; background: #e0eee9; color: #0d6055; }
+.repeat-until { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-weight: 700; }
+.repeat-until input { width: auto; min-height: 2.5rem; padding: .4rem .6rem; border: 1px solid #849e98; border-radius: .35rem; font: inherit; }
+.repeat-choices .field-error { margin: .4rem 0 0; color: #82382f; font-weight: 700; }
 </style>

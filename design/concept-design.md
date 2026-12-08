@@ -242,6 +242,17 @@ actions
         and an empty audiences set
       return opening
 
+  createMany (owner: User, ranges: set of Range, audiences: set of Audience)
+    : return (created: Number, skipped: set of Range)
+    where there are 1 to 400 ranges, each with start before end,
+      ending in the future and at most 366 days from now,
+      and no two ranges overlap each other
+    then
+      in one change, create an opening with audiences for each range
+        that overlaps no opening owned by owner
+      let skipped be the ranges that overlap an existing opening
+      return the number created and skipped
+
   publish (user: User, opening: Opening, audiences: set of Audience)
     : return ()
     where opening exists with owner user
@@ -289,7 +300,7 @@ queries
     request's time instant. It is never a public endpoint.
 ```
 
-**Notes.** In OpenTime, Audience is bound to Grouping's Group. Only the owner sees an opening's individual details and selected audiences. Other members receive calculated group overlaps through authorized reactions. A changed audience set replaces the previous set and withdrawing removes the opening from every audience. Renewing an ended opening means publishing a new dated opening, so old availability is not assumed to continue. Openings are purpose-free; the purpose is set when proposing a gathering. The UI can select all current groups or a subset for one opening. Groups joined later are not automatically added. Search duration is measured in minutes. Openings belonging to one owner cannot overlap regardless of the intended gathering. The implementation stores one owner's openings together and checks a revision on every update to enforce this rule under concurrent writes. The MVP uses dated intervals rather than recurring schedules or calendar imports for the initial implementation.
+**Notes.** In OpenTime, Audience is bound to Grouping's Group. Only the owner sees an opening's individual details and selected audiences. Other members receive calculated group overlaps through authorized reactions. A changed audience set replaces the previous set and withdrawing removes the opening from every audience. Renewing an ended opening means publishing a new dated opening, so old availability is not assumed to continue. Openings are purpose-free; the purpose is set when proposing a gathering. The UI can select all current groups or a subset for one opening. Groups joined later are not automatically added. Search duration is measured in minutes. Openings belonging to one owner cannot overlap regardless of the intended gathering. The implementation stores one owner's openings together and checks a revision on every update to enforce this rule under concurrent writes. Openings are dated intervals rather than open-ended recurring schedules or calendar imports. Because both user-study participants had to enter a regular schedule one day at a time, the editor offers "Repeat on": choose days of the week and an end date up to a year ahead, and `createMany` saves one ordinary dated opening per date in a single change, skipping and listing any date that overlaps an existing opening. This keeps the rule that availability never continues past a date its owner chose, while each repeated date can still be revised, shared, or withdrawn on its own. Find a time needs no recurring mode, because repeated openings are ordinary openings in every week they cover.
 
 All intervals use [start, end): an interval ending at 7 PM does not conflict with one starting at 7 PM. DateTime values represent absolute instants and are displayed in the user's local time. Adjacent openings belonging to the same owner are combined when calculating coverage. All time checks use the system clock. These interval conventions also apply to Gathering and the reactions below.
 
@@ -909,7 +920,7 @@ then
     activity, place, start, end)
 ```
 
-**Notes.** Gathering validates its interval, required details, invitees, and the organizer's existing commitments. Selected overlap times are suggestions, not reservations. A proposal does not block anyone's openings. Invitations can be shared using the gathering's ordinary application URL. Opening it still requires authentication and participation in that gathering.
+**Notes.** Gathering validates its interval, required details, invitees, and the organizer's existing commitments. Selected overlap times are suggestions, not reservations. The proposal and edit forms show a week calendar under the From and Until fields: dragging on a day fills them and typing in them moves the chosen time, because the calendar shows and edits the same two values rather than keeping its own. It shades only the times when the organizer and every chosen invitee are free, using the same selected-member search and privacy rule as Find a time, so it reveals nothing Find a time would not. Gatherings are one-time; repeating gatherings are out of scope. A proposal does not block anyone's openings. Invitations can be shared using the gathering's ordinary application URL. Opening it still requires authentication and participation in that gathering.
 
 ### Invite another person to a gathering
 

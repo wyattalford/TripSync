@@ -28,10 +28,10 @@ This summary collects the key design flaws and opportunities found in our two F6
 | 1 | Selected-member search showed every time as gray | Flaw | Conceptual | Critical | Fixed |
 | 2 | "Who will come" was read from availability, not commitments | Flaw | Conceptual | Major | Open |
 | 3 | Drag-to-select availability did not behave as expected | Flaw | Physical | Major | Fixed |
-| 4 | Entering repeated availability is tedious | Opportunity | Conceptual | Major | Open |
+| 4 | Entering repeated availability is tedious | Opportunity | Conceptual | Major | Fixed |
 | 5 | Reminder email was not observed during the session | Flaw (unverified) | Conceptual | Major | Fixed |
 | 6 | Custom reminder times were too short and could not mix units | Flaw | Physical | Minor | Partly fixed |
-| 7 | Started a proposal before finding a time | Flaw | Conceptual | Minor | Open |
+| 7 | Started a proposal before finding a time | Flaw | Conceptual | Minor | Fixed |
 | 8 | "Purpose" and "Activity" seemed redundant | Flaw | Linguistic | Minor | Open |
 | 9 | Date fields did not open a calendar on click | Flaw | Physical | Minor | Fixed |
 | 10 | Joining by link should preview the group | Opportunity | Conceptual | Minor | Open |
@@ -74,9 +74,11 @@ This summary collects the key design flaws and opportunities found in our two F6
 
 **Explanation.** OpenTime deliberately uses dated openings, so old availability is not assumed to continue. That protects people from being invited at times they no longer want, but the cost is repetition for regular schedules. Because the app depends on people keeping their availability current, this effort threatens adoption.
 
-**Study 2.** Participant 2 (NC) made four identical 3:00 to 8:30 PM openings for Monday to Thursday, one day at a time, and asked for a way to copy a time to more days. Two of two participants hit this, so it is the first change we would make.
+**Study 2.** Participant 2 (NC) made four identical 3:00 to 8:30 PM openings for Monday to Thursday, one day at a time, and asked for a way to copy a time to more days. Two of two participants hit this, which made it the first change we made after the studies (see Status).
 
 **Improvement.** Add "Repeat" when creating an opening (for example, a "Repeat on" row of day checkboxes, or every weekday for the next two weeks) and "Copy last week", both creating ordinary dated openings that people can still change individually. This keeps the design's guarantee that each opening is a deliberate, dated choice.
+
+**Status.** Fixed. When creating free time, "Repeat weekly" adds a "Repeat on" row of days (defaulting to the opening's own day) and an "Until" date up to a year ahead. A preview states the result ("Every Tue until Jan 11, 2027 · 4 openings"), the dates in view appear on the calendar as dashed "Not saved" blocks, and saving creates every date at once as its own ordinary dated opening, shared with the chosen groups. Dates that overlap an existing opening are skipped and listed. Availability still never continues past the chosen date, and each date can be changed or withdrawn on its own. "Copy last week" was not added, since repeating covers the same need.
 
 ### 5. Reminder email was not observed during the session
 
@@ -103,6 +105,8 @@ This summary collects the key design flaws and opportunities found in our two F6
 **Explanation.** The proposal form asks for a time without showing availability, so it looks like the natural starting point, and the app's intended order (find a time, then propose from it) is not visible from the form.
 
 **Improvement.** In the proposal form, add "Find a time that works" next to the time fields, opening Find a time for the chosen group and returning the chosen interval to the form.
+
+**Status.** Fixed differently: rather than sending people to Find a time, the proposal and edit forms now include a week calendar under the time fields that shades when the organizer and every chosen invitee are free. Dragging on it fills the From and Until fields, and typing in them moves the chosen block, so the form itself shows when everyone can come. It uses the same selected-member search and privacy rule as Find a time.
 
 ### 8. "Purpose" and "Activity" seemed redundant
 

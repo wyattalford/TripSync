@@ -16,7 +16,13 @@ type Opening = {
 type OwnerDocument = { _id: string; revision: number; openings: Opening[] };
 type Change = (openings: Opening[]) => Opening[];
 
-const ABSOLUTE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** "Repeat on" can reach up to a year ahead (366 days covers a leap year). */
+export const MAX_REPEAT_DAYS = 366;
+/** Enough for every day of a year, with room for two openings on some days. */
+export const MAX_OPENINGS_PER_REQUEST = 400;
+
+const ABSOLUTE_TIME =/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
 
 function instant(value: string): Date | null {
   if (!ABSOLUTE_TIME.test(value)) return null;
@@ -99,6 +105,41 @@ export class AvailabilitySharingConcept {
       return [...existing, { opening, start: parsedStart, end: parsedEnd, audiences: [] }];
     });
     return { opening };
+  }
+
+  /**
+   * Creates several dated openings at once (used by "Repeat on"), optionally shared with audiences.
+   * All-or-nothing for the openings it keeps: ranges that overlap one of the owner's existing
+   * openings are skipped and returned, the rest are saved in one write.
+   */
+  async createMany({ owner, ranges, audiences }: { owner: string; ranges: { start: string; end: string }[]; audiences: string[] }) {
+    const now = this.clock();
+    const latest = now.getTime() + MAX_REPEAT_DAYS * DAY_MS;
+    const parsed = ranges.map(({ start, end }) => ({ start: instant(start), end: instant(end) }));
+    if (!parsed.length || parsed.length > MAX_OPENINGS_PER_REQUEST
+      || parsed.some(({ start, end }) => !start || !end || start >= end || end <= now || end.getTime() > latest)) {
+      throw new InvalidOpening("Enter between 1 and 400 valid future time ranges within the next year.");
+    }
+    const valid = (parsed as { start: Date; end: Date }[]).sort((a, b) => a.start.getTime() - b.start.getTime());
+    if (valid.some((range, index) => index > 0 && overlaps(valid[index - 1]!, range))) {
+      throw new InvalidOpening("The new openings cannot overlap each other.");
+    }
+    const selected = [...new Set(audiences)];
+    let created: Opening[] = [];
+    let skipped: { start: Date; end: Date }[] = [];
+    await changeOwner(this.owners, owner, (existing) => {
+      created = [];
+      skipped = [];
+      for (const range of valid) {
+        if (existing.some((item) => overlaps(item, range))) skipped.push(range);
+        else created.push({ opening: crypto.randomUUID(), start: range.start, end: range.end, audiences: selected });
+      }
+      return [...existing, ...created];
+    });
+    return {
+      created: created.length,
+      skipped: skipped.map(({ start, end }) => ({ start: start.toISOString(), end: end.toISOString() })),
+    };
   }
 
   async publish({ user, opening, audiences }: { user: string; opening: string; audiences: string[] }) {

@@ -6,7 +6,7 @@ Communicate when a user is free to selected audiences.
 
 ## Principle
 
-A user creates a dated free-time opening and publishes it to selected audiences. They can choose every current group or select particular groups. One opening serves every selected audience. The owner can revise or withdraw it. An opening does not commit its owner to a gathering and stops contributing after its end time.
+A user creates a dated free-time opening and publishes it to selected audiences. They can choose every current group or select particular groups. One opening serves every selected audience. The owner can revise or withdraw it. An opening does not commit its owner to a gathering and stops contributing after its end time. A regular schedule, such as every Tuesday from 2 to 3 PM, is entered once and repeated until a chosen date up to a year ahead; this creates ordinary dated openings, one per date, so availability never continues past the date the owner chose and each date can still be changed on its own.
 
 ## Types
 
@@ -20,6 +20,8 @@ opaque SelectedUsers
   Intervals contributed to one audience by individual owners; internal to overlap calculation.
 opaque OwnedOpenings
   A user's openings with their details and selected audience identities.
+opaque OpeningRanges
+  Dated start and end pairs, such as the dates produced by repeating one opening weekly on chosen days.
 opaque OverlapIntervals
   Continuous common intervals at least the requested duration long, ordered by start.
 opaque PartialSuggestions
@@ -57,6 +59,15 @@ create(owner: User, start: DateTime, end: DateTime) : returns (opening: Opening)
   then
     create an unshared opening
     returns opening
+
+createMany(owner: User, ranges: OpeningRanges, audiences: Audiences) : returns (created: Number, skipped: OpeningRanges)
+  where there are no ranges or more than 400, any range is invalid, does not end in the future, or ends more than 366 days from now, or two ranges overlap each other
+  then
+    refuses INVALID_OPENING "Enter between 1 and 400 valid future time ranges within the next year."
+  where the ranges are valid
+  then
+    create one dated opening shared with audiences for each range that overlaps none of owner's openings, all in one change, and set skipped to the ranges that overlap an existing opening
+    returns created, skipped
 
 publish(user: User, opening: Opening, audiences: Audiences) : returns ()
   where opening does not exist

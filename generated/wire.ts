@@ -363,6 +363,18 @@ export type OpenTimeWire = {
     };
     error: { error: AppWideError | "INVALID_INPUT" | "INVALID_OPENING" | "OPENING_CONFLICT" | "UNKNOWN_SESSION" };
   };
+  "/openings/create-many": {
+    input: {
+      "audiences": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["AvailabilitySharing"]["createMany"]>[0], ["audiences"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["_canShareWith"]>[0], ["groups"]>]>>;
+      "ranges": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["AvailabilitySharing"]["createMany"]>[0], ["ranges"]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Authenticating"]["authenticate"]>[0], ["session"]>>;
+    };
+    output: {
+      "created": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["AvailabilitySharing"]["createMany"]>>, ["created"]>>;
+      "skipped": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["AvailabilitySharing"]["createMany"]>>, ["skipped"]>>;
+    };
+    error: { error: AppWideError | "GROUP_FORBIDDEN" | "INVALID_INPUT" | "INVALID_OPENING" | "UNKNOWN_SESSION" };
+  };
   "/openings/mine": {
     input: {
       "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Authenticating"]["authenticate"]>[0], ["session"]>>;
@@ -854,6 +866,17 @@ export type OpenTimeWireHttp = {
       "opening": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["AvailabilitySharing"]["create"]>>, ["opening"]>>;
     };
     error: { error: HttpAppWideError | "CONFLICT" | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
+  "/openings/create-many": {
+    input: {
+      "audiences": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["AvailabilitySharing"]["createMany"]>[0], ["audiences"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["_canShareWith"]>[0], ["groups"]>]>>;
+      "ranges": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["AvailabilitySharing"]["createMany"]>[0], ["ranges"]>>;
+    };
+    output: {
+      "created": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["AvailabilitySharing"]["createMany"]>>, ["created"]>>;
+      "skipped": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["AvailabilitySharing"]["createMany"]>>, ["skipped"]>>;
+    };
+    error: { error: HttpAppWideError | "FORBIDDEN" | "INVALID_REQUEST" | "UNAUTHORIZED" };
   };
   "/openings/mine": {
     input: Record<string, never>;

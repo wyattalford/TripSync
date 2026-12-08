@@ -34,3 +34,15 @@ export function validateCalendarRequest(value: unknown): ValidationResult {
     || Date.parse(request.from) >= Date.parse(request.to)) return { ok: false };
   return validated;
 }
+
+/** "Repeat on": up to 400 { start, end } string pairs plus the groups to share them with. */
+export function validateCreateManyRequest(value: unknown): ValidationResult {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return { ok: false };
+  const { ranges, ...rest } = value as Record<string, unknown>;
+  if (!Array.isArray(ranges) || ranges.length === 0 || ranges.length > 400) return { ok: false };
+  const wellFormed = ranges.every((range) => range !== null && typeof range === "object" && !Array.isArray(range)
+    && Object.keys(range).length === 2 && typeof (range as Record<string, unknown>).start === "string"
+    && typeof (range as Record<string, unknown>).end === "string");
+  if (!wellFormed) return { ok: false };
+  return validateOpeningRequest(rest);
+}
