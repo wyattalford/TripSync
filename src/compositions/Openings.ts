@@ -1,7 +1,7 @@
 import { endpoint, receive, respond } from "@mit-sdg/sync-engine/boundary";
 import { now, where } from "@mit-sdg/sync-engine/language";
 import { concepts } from "../concepts.ts";
-import { validateCalendarRequest, validateOpeningRequest, validateSelectedOverlapRequest } from "../openingValidation.ts";
+import { validateCalendarRequest, validateCreateManyRequest, validateOpeningRequest, validateSelectedOverlapRequest } from "../openingValidation.ts";
 
 const { Authenticating, Grouping, AvailabilitySharing } = concepts;
 const options = { validators: { input: validateOpeningRequest } };
@@ -27,6 +27,20 @@ const Publish = endpoint(
         .then(respond({ error: "GROUP_FORBIDDEN" })).named("not-member"),
     ),
   { ...options, input: { required: ["session", "opening", "audiences"] } },
+);
+
+const CreateMany = endpoint(
+  "/openings/create-many",
+  ({ session, ranges, audiences, user, created, skipped }) => receive({ session, ranges, audiences })
+    .then(Authenticating.authenticate({ session }).responds({ user }))
+    .then(
+      where(Grouping._canShareWith({ user, groups: audiences }).is({ allowed: true }))
+        .then(AvailabilitySharing.createMany({ owner: user, ranges, audiences }).responds({ created, skipped }))
+        .then(respond({ created, skipped })).named("allowed"),
+      where(Grouping._canShareWith({ user, groups: audiences }).is({ allowed: false }))
+        .then(respond({ error: "GROUP_FORBIDDEN" })).named("not-member"),
+    ),
+  { validators: { input: validateCreateManyRequest }, input: { required: ["session", "ranges", "audiences"] } },
 );
 
 const ShareRange = endpoint(
@@ -115,4 +129,4 @@ const Calendar = endpoint(
   { validators: { input: validateCalendarRequest }, input: { required: ["session", "group", "from", "to", "duration"] } },
 );
 
-export const composition = { Create, Publish, ShareRange, Revise, Withdraw, Mine, FindOverlap, FindSelectedOverlap, Calendar };
+export const composition = { Create, CreateMany, Publish, ShareRange, Revise, Withdraw, Mine, FindOverlap, FindSelectedOverlap, Calendar };
