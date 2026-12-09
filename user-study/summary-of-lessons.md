@@ -4,7 +4,7 @@ This summary collects the key design flaws and opportunities found in our two F6
 
 | Study | Conducted by | Participant | Date | Tasks |
 | --- | --- | --- | --- | --- |
-| 1 | Anthony | Participant 1, an MIT student who had used When2Meet | Saturday, December 5, 2026 | All nine tasks in the [task list](task-list.md); see the [Study 2 report](study-report-1.md) |
+| 1 | Anthony | Participant 1, an MIT student who had used When2Meet | Saturday, December 5, 2026 | All nine tasks in the [task list](task-list.md); see the [Study 1 report](study-report-1.md) |
 | 2 | Varun | Participant 2 (NC) | Sunday, December 6, 2026 | All nine tasks in the [task list](task-list.md); see the [Study 2 report](study-report-2.md) |
 
 ## Classification

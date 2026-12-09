@@ -4,23 +4,23 @@ OpenTime helps friends find shared free time and turn it into confirmed plans, w
 
 **MIT 6.1040 Software Design · Fall 2026** · [Team](team.md)
 
-## Beta checkpoint
+## Final project
 
 - **App:** [opentime.mit-sdg.dev](https://opentime.mit-sdg.dev/)
-- **Video:** [Narrated Beta walkthrough](https://drive.google.com/file/d/1QykulAX4Rn33zOQ8muzshFdjY7_S1veM/view?usp=sharing)
-- **Progress and validation:** [Development plan](design/development-plan.md#11-november-29-beta-completion-and-release-plan)
-- **Deployed Beta commit:** [`ca0a5ea`](https://github.com/wyattalford/TripSync/commit/ca0a5ea811b0e55d957003da49088e5f8fa8ab9a) (December 1).
+- **Project report:** [Turning “We Should Hang Out” into a Plan](project-report.md)
+- **User studies:** [Tasks](user-study/task-list.md), [study 1](user-study/study-report-1.md), [study 2](user-study/study-report-2.md), and [findings and improvements](user-study/summary-of-lessons.md)
+- **Walkthrough:** [Narrated Beta video](https://drive.google.com/file/d/1QykulAX4Rn33zOQ8muzshFdjY7_S1veM/view?usp=sharing), recorded before the final study-driven improvements
 
-**Beta complete (December 1):** the latest release is deployed, the narrated video is reviewed and accessible, mobile phone testing is complete, and the F5 submission is complete. **Only representative user testing remains**, for F6 on December 7. This completion status reflects the team update from Wyatt.
+Two user studies motivated repeating weekly free time and a shared-availability calendar inside gathering proposals and edits. The [report](project-report.md#what-two-users-changed-about-the-app) connects those observations to the implementation; the [development plan](design/development-plan.md#18-december-8-final-repository-review) records final validation and release status.
 
 ## Features
 
 Built with Vue/Vite, the course Sync Engine and HTTP adapter, and MongoDB. All seven designed concepts are implemented: Authenticating, Grouping, AvailabilitySharing, Gathering, Notifying, Reminding, and Contacting.
 
-- **Accounts and groups:** sign in, create or rename groups, invite by username or join link, search members, remove selected members, leave, and close groups. Invitations require explicit acceptance. Sessions expire after 30 minutes.
-- **Free time:** create purpose-free openings by dragging on the calendar (unsaved selections stay visible until saved) or entering exact times, repeat them weekly on chosen days until a date up to a year ahead, share with all current groups or a chosen subset, and revise or withdraw them. Calendars show shared group names on your own openings. Search everyone or selected members and carry a shared interval into a proposal; for selected members, the calendar shows only times when all of you are free and says so. Other people's individual openings stay private, and confirmed commitments are excluded from overlap results. Clicking any date or time field opens its picker.
-- **Gatherings:** propose an activity, place, and time; pick the time by dragging on a week calendar under the form that shades when you and your invitees are all free; select invitees; accept or decline; and confirm the exact accepted roster. Edits require fresh responses and reconfirmation. Pending invitees can join a confirmed plan; attendees can withdraw and organizers can cancel. A private availability warning flags commitments outside your current openings without changing attendance.
-- **Notifications and reminders:** linked notices, unread counts, and mark-all-read. Choose a default reminder from 1 minute to 4 weeks before a gathering (in minutes, hours, days, or weeks), and override it on any gathering's card with up to three times or no reminder. Each card also says whether and how you'll be reminded. Email is optional; add it at signup or in Settings, confirm a six-digit code, and toggle email reminders on or off. Unverified addresses receive no reminder emails; in-app reminders still work.
+- **Accounts and groups:** register, sign in, create and rename groups, invite by username or join link, search/remove members, leave, and close groups. Membership requires explicit consent; sessions last 30 minutes.
+- **Free time:** drag or enter dated openings, repeat weekly on selected days until an end date, and share with chosen groups. Search full or selected-member overlaps without exposing individual schedules. Confirmed commitments are excluded from results.
+- **Gatherings:** propose an activity, place, and time using shared-availability calendars; respond and confirm the accepted roster. Edits require fresh responses and reconfirmation. Pending invitees can join late; attendees can withdraw. A private warning flags plans outside your current openings.
+- **Reminders:** linked in-app notices and optional verified email. Choose a default from 1 minute to 4 weeks, or up to three personal reminder times per gathering. Cards explain delivery status; email can be switched off independently.
 
 ## Run locally
 
@@ -49,9 +49,9 @@ Start MongoDB with `bun run db:up` and keep the local `.env` configuration. Run 
 | `bun run check && bun run check:design` | Sync Engine, generated artifacts, design, and backend/Vue types |
 | `bun run build` | Production frontend build |
 
-Tests reset only guarded `opentime_*_test` databases. After changing API contracts, run `bun run generate` before checking. `bun run preview` builds and serves the app and API together on port 3000.
+Tests create and reset their own guarded test databases on the configured MongoDB server. After changing API contracts, run `bun run generate` before checking. `bun run preview` builds and serves the app and API together on port 3000.
 
-**Evidence:** on December 2, 217 tests, design/artifact/type checks, and the build passed. Live API checks covered the complete four-person core journey, privacy, stale requests, commitment masking, availability warnings, group controls, and reminders. Local browser checks covered member controls, invite-all, warnings, and roster/proposal layouts at 390 pixels. Live browser and inbox checks confirmed email verification, actual reminder delivery, and email-off behavior. On December 2, the current code also passed checks, the production build, and all 49 frontend tests. Wyatt also confirmed that the public browser walkthrough and mobile phone testing are complete. A fresh live retest on December 1 passed the core journey using browser organizer actions and API-controlled invitee responses, notice/join/deep links, calendar-to-proposal handoff, and two reminder notifications with inbox receipt confirmed by Wyatt. All 300 relative documentation links resolved and all 18 external URLs returned successfully. The reviewed Beta walkthrough is linked above; representative user testing remains.
+**Validation:** all 286 tests, code/design/artifact/type checks, and the production build passed against a disposable standalone MongoDB. All 373 local documentation links resolve. The core journey and real email delivery were validated earlier; the latest suite covers repeating openings, calendar selection, and reminder settings. See the [development plan](design/development-plan.md#18-december-8-final-repository-review) for the dated final check results and the distinction between local checks and deployed validation.
 
 ## Deployment and email
 

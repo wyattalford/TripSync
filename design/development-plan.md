@@ -4,7 +4,9 @@ This plan builds OpenTime in vertical slices. Each checkpoint should be a deploy
 
 **November 18 scope decision:** The team agreed to target the entire [core user journey](core-user-journey.md) for the November 23 Alpha. This includes proposing and confirming a gathering, editing it into a new version, obtaining fresh responses and reconfirming, Noah's late acceptance, and the in-app notices needed for those steps. This moves part of Gathering and Notifying forward from the original Beta plan. The F4 submission must describe the behavior actually delivered.
 
-**Current status (December 1):** Beta implementation, deployment, the reviewed narrated recording, public browser and mobile phone testing, documentation, and F5 submission are complete, per Wyatt's team update. Only representative user testing remains. Earlier dated sections preserve the project history; their pending Alpha/Beta tasks are superseded by this status and Section 11.
+**Current status (December 8):** both user studies are complete, their findings are documented, and PR #48’s study-driven improvements are deployed, as confirmed by Wyatt. The final report and repository polish are ready for review. Final code checks, all 286 tests, the production build, and 373 local links passed.
+
+**Historical Beta status (December 1):** Beta implementation, deployment, the reviewed narrated recording, public browser and mobile phone testing, documentation, and F5 submission are complete, per Wyatt's team update. Only representative user testing remains. Later sections supersede this historical status; see Section 18 for the final repository review.
 
 ## 1. Timeline
 
@@ -194,3 +196,13 @@ Meeting 5 made "Repeat on" the top change from user testing, since both particip
 - **Calendar on the gathering forms (lesson 7).** The proposal and edit forms now have a week calendar under the From and Until fields, so all three planning pages (My free time, Find a time, Gatherings) show a calendar. Dragging fills the fields and typing moves the chosen block; the calendar keeps no time of its own, so they cannot disagree. It shades only times when the organizer and all chosen invitees are free, through the existing selected-member search, so it reveals nothing beyond Find a time.
 
 Repeating gatherings were considered and left out: each date would need its own responses and confirmation, a larger change to Gathering than the code freeze allows. Tests cover the new action (including the one-year limit, skipped dates, and concurrent repeats), the endpoint and its membership check, and date expansion across days, overnight openings, and the yearly limit. Browser checks confirmed saving four weekly openings and picking a time on the gathering calendar, which shaded the shared hours and stayed in sync with the fields.
+
+## 18. December 8 final repository review
+
+The two user studies are complete and documented in the [task list](../user-study/task-list.md), [study reports](../user-study/study-report-1.md), [second report](../user-study/study-report-2.md), and [summary of lessons](../user-study/summary-of-lessons.md). This supersedes earlier entries that say representative user testing remains outstanding. The [final report](../project-report.md) presents the problem, changing design choices, implementation, study observations, and resulting improvements for readers outside the course.
+
+PR #48 implemented the required tangible study-driven improvements: repeating weekly availability as finite dated openings (lesson 4) and a shared-time calendar inside proposal/edit forms (lesson 7). Other changes clarified selected-member search, visible draft selection, and reminder delivery/settings. These implementation changes do not establish that the usability problems are eliminated: no follow-up participant study has been reported. Attendance wording, group rename discoverability, join previews, redundant purpose/activity wording, and inline feedback remain documented opportunities rather than claimed fixes.
+
+The repository review promoted the report and study evidence in the README, removed stale Beta-only status, corrected the Study 1 link label, and tightened both study reports to the requested length. No individual reflection was authored in the team repo; each member submits their own reflection from their personal repository.
+
+**Validation, December 8:** all 286 tests passed against a separate disposable standalone MongoDB, with no failures. Sync Engine/application, generated-artifact, design, backend/Vue type checks, and the production build passed. All 373 relative documentation links and heading anchors resolve. The existing local database and production data were not used for this suite. These are local release checks, not a new post-study production journey or a follow-up user study.
